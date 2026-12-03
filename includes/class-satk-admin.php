@@ -95,8 +95,11 @@ class SATK_Admin {
 			return;
 		}
 		$url = plugin_dir_url( SATK_FILE );
-		wp_enqueue_style( 'satk-admin', $url . 'assets/admin.css', array(), SATK_VERSION );
-		wp_enqueue_script( 'satk-admin', $url . 'assets/admin.js', array(), SATK_VERSION, true );
+		// Version + file time, so browsers and caching plugins always load the newest file.
+		$css_ver = SATK_VERSION . '.' . (int) filemtime( SATK_DIR . 'assets/admin.css' );
+		$js_ver  = SATK_VERSION . '.' . (int) filemtime( SATK_DIR . 'assets/admin.js' );
+		wp_enqueue_style( 'satk-admin', $url . 'assets/admin.css', array(), $css_ver );
+		wp_enqueue_script( 'satk-admin', $url . 'assets/admin.js', array(), $js_ver, true );
 		wp_localize_script(
 			'satk-admin',
 			'satkAdmin',

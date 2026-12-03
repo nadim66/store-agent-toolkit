@@ -40,7 +40,16 @@ class SATK_Admin {
 	 * @return string
 	 */
 	public static function url( $tab = 'overview', $args = array() ) {
-		return add_query_arg( array_merge( array( 'page' => self::PAGE, 'tab' => $tab ), $args ), admin_url( 'admin.php' ) );
+		return add_query_arg(
+			array_merge(
+				array(
+					'page' => self::PAGE,
+					'tab'  => $tab,
+				),
+				$args
+			),
+			admin_url( 'admin.php' )
+		);
 	}
 
 	/**
@@ -168,11 +177,11 @@ class SATK_Admin {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
 		$msg = isset( $_GET['satk_msg'] ) ? sanitize_key( wp_unslash( $_GET['satk_msg'] ) ) : '';
 		$map = array(
-			'saved'      => array( 'success', __( 'Settings saved.', 'store-agent-toolkit' ) ),
-			'cleared'    => array( 'success', __( 'Activity log cleared.', 'store-agent-toolkit' ) ),
-			'mail_ok'    => array( 'success', __( 'Test email sent. Check your inbox (and spam folder).', 'store-agent-toolkit' ) ),
-			'mail_fail'  => array( 'error', __( 'The email could not be sent. Your site may need an SMTP plugin to send email.', 'store-agent-toolkit' ) ),
-			'key_fail'   => array( 'error', __( 'The connection key could not be created. Application passwords may be turned off on this site, or the site is not using HTTPS.', 'store-agent-toolkit' ) ),
+			'saved'     => array( 'success', __( 'Settings saved.', 'store-agent-toolkit' ) ),
+			'cleared'   => array( 'success', __( 'Activity log cleared.', 'store-agent-toolkit' ) ),
+			'mail_ok'   => array( 'success', __( 'Test email sent. Check your inbox (and spam folder).', 'store-agent-toolkit' ) ),
+			'mail_fail' => array( 'error', __( 'The email could not be sent. Your site may need an SMTP plugin to send email.', 'store-agent-toolkit' ) ),
+			'key_fail'  => array( 'error', __( 'The connection key could not be created. Application passwords may be turned off on this site, or the site is not using HTTPS.', 'store-agent-toolkit' ) ),
 		);
 		if ( isset( $map[ $msg ] ) ) {
 			printf( '<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>', esc_attr( $map[ $msg ][0] ), esc_html( $map[ $msg ][1] ) );
@@ -365,8 +374,19 @@ class SATK_Admin {
 		self::intro( __( 'Your best-selling products. Variations are listed separately so you can see which size or colour sells.', 'store-agent-toolkit' ), 'top' );
 		$input = self::period_picker( 'top' );
 
-		foreach ( array( 'quantity' => __( 'By quantity sold', 'store-agent-toolkit' ), 'revenue' => __( 'By revenue', 'store-agent-toolkit' ) ) as $order_by => $title ) {
-			$data = SATK_Insights::top_products( array_merge( $input, array( 'order_by' => $order_by, 'limit' => 20 ) ) );
+		foreach ( array(
+			'quantity' => __( 'By quantity sold', 'store-agent-toolkit' ),
+			'revenue'  => __( 'By revenue', 'store-agent-toolkit' ),
+		) as $order_by => $title ) {
+			$data = SATK_Insights::top_products(
+				array_merge(
+					$input,
+					array(
+						'order_by' => $order_by,
+						'limit'    => 20,
+					)
+				)
+			);
 			echo '<h2>' . esc_html( $title ) . '</h2>';
 			if ( is_wp_error( $data ) ) {
 				self::error_box( $data );
@@ -406,7 +426,12 @@ class SATK_Admin {
 		}
 		echo '</p>';
 
-		$data = SATK_Insights::slow_movers( array( 'days_without_sales' => $days, 'limit' => SATK_Insights::MAX_LIMIT ) );
+		$data = SATK_Insights::slow_movers(
+			array(
+				'days_without_sales' => $days,
+				'limit'              => SATK_Insights::MAX_LIMIT,
+			)
+		);
 		if ( is_wp_error( $data ) ) {
 			self::error_box( $data );
 			return;
@@ -417,7 +442,7 @@ class SATK_Admin {
 		}
 		$rows = array();
 		foreach ( $data['products'] as $p ) {
-			$rows[] = array( self::product_link( $p['product_id'], $p['name'] ), esc_html( $p['sku'] ), $p['price'] !== '' ? wc_price( (float) $p['price'] ) : '&mdash;', esc_html( null === $p['stock_quantity'] ? '—' : (string) $p['stock_quantity'] ), esc_html( (string) $p['created'] ) );
+			$rows[] = array( self::product_link( $p['product_id'], $p['name'] ), esc_html( $p['sku'] ), '' !== $p['price'] ? wc_price( (float) $p['price'] ) : '&mdash;', esc_html( null === $p['stock_quantity'] ? '—' : (string) $p['stock_quantity'] ), esc_html( (string) $p['created'] ) );
 		}
 		self::table( array( __( 'Product', 'store-agent-toolkit' ), __( 'SKU', 'store-agent-toolkit' ), __( 'Price', 'store-agent-toolkit' ), __( 'In stock', 'store-agent-toolkit' ), __( 'Added', 'store-agent-toolkit' ) ), $rows, true );
 	}
@@ -499,12 +524,12 @@ class SATK_Admin {
 	 * AI connection wizard.
 	 */
 	private static function tab_connect() {
-		$user      = wp_get_current_user();
-		$has_api   = function_exists( 'wp_register_ability' );
-		$adapter   = self::adapter_plugin();
-		$endpoint  = rest_url( 'mcp/mcp-adapter-default-server' );
-		$keys_ok   = function_exists( 'wp_is_application_passwords_available_for_user' ) && wp_is_application_passwords_available_for_user( $user );
-		$new_key   = get_transient( 'satk_new_key_' . $user->ID );
+		$user     = wp_get_current_user();
+		$has_api  = function_exists( 'wp_register_ability' );
+		$adapter  = self::adapter_plugin();
+		$endpoint = rest_url( 'mcp/mcp-adapter-default-server' );
+		$keys_ok  = function_exists( 'wp_is_application_passwords_available_for_user' ) && wp_is_application_passwords_available_for_user( $user );
+		$new_key  = get_transient( 'satk_new_key_' . $user->ID );
 		if ( $new_key ) {
 			delete_transient( 'satk_new_key_' . $user->ID );
 		}
@@ -634,7 +659,10 @@ class SATK_Admin {
 			esc_attr( $s['email_to'] )
 		);
 		$schedule = array();
-		foreach ( array( SATK_Notifications::WEEKLY_HOOK => __( 'Next weekly summary', 'store-agent-toolkit' ), SATK_Notifications::DAILY_HOOK => __( 'Next stock check', 'store-agent-toolkit' ) ) as $hook => $label ) {
+		foreach ( array(
+			SATK_Notifications::WEEKLY_HOOK => __( 'Next weekly summary', 'store-agent-toolkit' ),
+			SATK_Notifications::DAILY_HOOK  => __( 'Next stock check', 'store-agent-toolkit' ),
+		) as $hook => $label ) {
 			$next = SATK_Notifications::next_run( $hook );
 			if ( $next ) {
 				$schedule[] = $label . ': ' . wp_date( 'D, j M Y H:i', $next );
@@ -673,7 +701,10 @@ class SATK_Admin {
 
 		if ( $can ) {
 			echo '<h2>' . esc_html__( 'Try the emails', 'store-agent-toolkit' ) . '</h2><p>';
-			foreach ( array( 'weekly' => __( 'Send test weekly summary', 'store-agent-toolkit' ), 'stock' => __( 'Send test stock alert', 'store-agent-toolkit' ) ) as $type => $label ) {
+			foreach ( array(
+				'weekly' => __( 'Send test weekly summary', 'store-agent-toolkit' ),
+				'stock'  => __( 'Send test stock alert', 'store-agent-toolkit' ),
+			) as $type => $label ) {
 				printf(
 					'<a class="button" href="%1$s">%2$s</a> ',
 					esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=satk_test_email&type=' . $type ), 'satk_test_email' ) ),
@@ -804,7 +835,12 @@ class SATK_Admin {
 				break;
 			case 'slow':
 				$days = isset( $_GET['days'] ) ? absint( $_GET['days'] ) : 60;
-				$data = SATK_Insights::slow_movers( array( 'days_without_sales' => $days, 'limit' => SATK_Insights::MAX_LIMIT ) );
+				$data = SATK_Insights::slow_movers(
+					array(
+						'days_without_sales' => $days,
+						'limit'              => SATK_Insights::MAX_LIMIT,
+					)
+				);
 				$head = array( 'Product ID', 'Product', 'SKU', 'Type', 'Price', 'In stock', 'Added' );
 				foreach ( is_wp_error( $data ) ? array() : $data['products'] as $p ) {
 					$rows[] = array( $p['product_id'], $p['name'], $p['sku'], $p['type'], $p['price'], $p['stock_quantity'], $p['created'] );
@@ -916,7 +952,19 @@ class SATK_Admin {
 			}
 		}
 		// phpcs:enable
-		$url = wp_nonce_url( add_query_arg( array_merge( array( 'action' => 'satk_export', 'type' => $type ), $args ), admin_url( 'admin-post.php' ) ), 'satk_export' );
+		$url = wp_nonce_url(
+			add_query_arg(
+				array_merge(
+					array(
+						'action' => 'satk_export',
+						'type'   => $type,
+					),
+					$args
+				),
+				admin_url( 'admin-post.php' )
+			),
+			'satk_export'
+		);
 		echo '<div class="satk-intro"><p>' . esc_html( $text ) . '</p><a class="button" href="' . esc_url( $url ) . '">' . esc_html__( 'Download CSV', 'store-agent-toolkit' ) . '</a></div>';
 	}
 

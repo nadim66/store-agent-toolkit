@@ -175,7 +175,7 @@ class SATK_Insights {
 		$lookup       = $wpdb->prefix . 'wc_order_product_lookup';
 		$stats        = $wpdb->prefix . 'wc_order_stats';
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.DirectDatabaseQuery, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table names come from $wpdb->prefix; all values are placeholders.
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT IF(l.variation_id > 0, l.variation_id, l.product_id) AS item_id,
@@ -199,12 +199,12 @@ class SATK_Insights {
 		foreach ( (array) $results as $row ) {
 			$product    = wc_get_product( (int) $row['item_id'] );
 			$products[] = array(
-				'product_id' => (int) $row['item_id'],
-				'name'       => $product ? $product->get_name() : __( '(deleted product)', 'store-agent-toolkit' ),
-				'sku'        => $product ? (string) $product->get_sku() : '',
-				'quantity'   => (float) $row['quantity'],
+				'product_id'  => (int) $row['item_id'],
+				'name'        => $product ? $product->get_name() : __( '(deleted product)', 'store-agent-toolkit' ),
+				'sku'         => $product ? (string) $product->get_sku() : '',
+				'quantity'    => (float) $row['quantity'],
 				'net_revenue' => round( (float) $row['revenue'], 2 ),
-				'orders'     => (int) $row['orders'],
+				'orders'      => (int) $row['orders'],
 			);
 		}
 
@@ -289,30 +289,30 @@ class SATK_Insights {
 	 * @return array
 	 */
 	public static function orders_needing_attention( $input ) {
-		$input            = is_array( $input ) ? $input : array();
-		$pending_hours    = self::int_between( $input, 'pending_older_than_hours', 24, 1, 720 );
-		$processing_days  = self::int_between( $input, 'processing_older_than_days', 3, 1, 90 );
-		$failed_days      = self::int_between( $input, 'failed_in_last_days', 7, 1, 90 );
-		$limit            = self::int_between( $input, 'limit_per_group', 10, 1, 50 );
-		$now              = time();
+		$input           = is_array( $input ) ? $input : array();
+		$pending_hours   = self::int_between( $input, 'pending_older_than_hours', 24, 1, 720 );
+		$processing_days = self::int_between( $input, 'processing_older_than_days', 3, 1, 90 );
+		$failed_days     = self::int_between( $input, 'failed_in_last_days', 7, 1, 90 );
+		$limit           = self::int_between( $input, 'limit_per_group', 10, 1, 50 );
+		$now             = time();
 
 		$groups = array(
-			'pending_payment'  => array(
+			'pending_payment' => array(
 				'status' => array( 'pending' ),
 				'date'   => '<' . ( $now - $pending_hours * HOUR_IN_SECONDS ),
 				'reason' => sprintf( 'Waiting for payment for more than %d hours.', $pending_hours ),
 			),
-			'failed'           => array(
+			'failed'          => array(
 				'status' => array( 'failed' ),
 				'date'   => '>' . ( $now - $failed_days * DAY_IN_SECONDS ),
 				'reason' => sprintf( 'Payment failed in the last %d days.', $failed_days ),
 			),
-			'on_hold'          => array(
+			'on_hold'         => array(
 				'status' => array( 'on-hold' ),
 				'date'   => null,
 				'reason' => 'On hold: usually needs manual payment confirmation.',
 			),
-			'slow_processing'  => array(
+			'slow_processing' => array(
 				'status' => array( 'processing' ),
 				'date'   => '<' . ( $now - $processing_days * DAY_IN_SECONDS ),
 				'reason' => sprintf( 'Paid but still processing after %d days.', $processing_days ),
@@ -342,15 +342,15 @@ class SATK_Insights {
 			foreach ( $found->orders as $order ) {
 				$created  = $order->get_date_created();
 				$orders[] = array(
-					'order_id'      => $order->get_id(),
-					'order_number'  => (string) $order->get_order_number(),
-					'status'        => $order->get_status(),
-					'total'         => (float) $order->get_total(),
-					'created'       => $created ? $created->date( 'Y-m-d H:i' ) : null,
-					'age_hours'     => $created ? (int) floor( ( $now - $created->getTimestamp() ) / HOUR_IN_SECONDS ) : null,
-					'customer_name' => trim( $order->get_billing_first_name() ),
+					'order_id'       => $order->get_id(),
+					'order_number'   => (string) $order->get_order_number(),
+					'status'         => $order->get_status(),
+					'total'          => (float) $order->get_total(),
+					'created'        => $created ? $created->date( 'Y-m-d H:i' ) : null,
+					'age_hours'      => $created ? (int) floor( ( $now - $created->getTimestamp() ) / HOUR_IN_SECONDS ) : null,
+					'customer_name'  => trim( $order->get_billing_first_name() ),
 					'payment_method' => (string) $order->get_payment_method_title(),
-					'edit_url'      => $order->get_edit_order_url(),
+					'edit_url'       => $order->get_edit_order_url(),
 				);
 			}
 
@@ -406,7 +406,7 @@ class SATK_Insights {
 		$placeholders = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
 		$stats        = $wpdb->prefix . 'wc_order_stats';
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.DirectDatabaseQuery, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table names come from $wpdb->prefix; all values are placeholders.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
 				"SELECT COUNT(*) AS orders,
@@ -463,7 +463,7 @@ class SATK_Insights {
 		$lookup       = $wpdb->prefix . 'wc_order_product_lookup';
 		$stats        = $wpdb->prefix . 'wc_order_stats';
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.DirectDatabaseQuery, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table names come from $wpdb->prefix; all values are placeholders.
 		$results = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT l.product_id, l.variation_id, SUM(l.product_qty) AS qty
@@ -587,15 +587,15 @@ class SATK_Insights {
 	/**
 	 * Percent change from old to new, or null when old is zero.
 	 *
-	 * @param float|int $old Previous value.
-	 * @param float|int $new Current value.
+	 * @param float|int $before Previous value.
+	 * @param float|int $after  Current value.
 	 * @return float|null
 	 */
-	private static function percent_change( $old, $new ) {
-		if ( 0.0 === (float) $old ) {
+	private static function percent_change( $before, $after ) {
+		if ( 0.0 === (float) $before ) {
 			return null;
 		}
-		return round( ( (float) $new - (float) $old ) / abs( (float) $old ) * 100, 1 );
+		return round( ( (float) $after - (float) $before ) / abs( (float) $before ) * 100, 1 );
 	}
 
 	/**
@@ -603,13 +603,13 @@ class SATK_Insights {
 	 *
 	 * @param array  $input   Input.
 	 * @param string $key     Key.
-	 * @param int    $default Default value.
+	 * @param int    $fallback Default value.
 	 * @param int    $min     Minimum.
 	 * @param int    $max     Maximum.
 	 * @return int
 	 */
-	private static function int_between( $input, $key, $default, $min, $max ) {
-		$value = isset( $input[ $key ] ) ? (int) $input[ $key ] : $default;
+	private static function int_between( $input, $key, $fallback, $min, $max ) {
+		$value = isset( $input[ $key ] ) ? (int) $input[ $key ] : $fallback;
 		return max( $min, min( $max, $value ) );
 	}
 }

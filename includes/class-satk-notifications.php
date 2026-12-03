@@ -108,7 +108,12 @@ class SATK_Notifications {
 		}
 
 		$summary = SATK_Insights::sales_summary( array( 'period' => 'last_7_days' ) );
-		$top     = SATK_Insights::top_products( array( 'period' => 'last_7_days', 'limit' => 5 ) );
+		$top     = SATK_Insights::top_products(
+			array(
+				'period' => 'last_7_days',
+				'limit'  => 5,
+			)
+		);
 		$stock   = SATK_Insights::stock_forecast(
 			array(
 				'alert_within_days' => (int) SATK_Plugin::get_setting( 'alert_days' ),
@@ -127,9 +132,9 @@ class SATK_Notifications {
 			$cur = $summary['current'];
 			self::kpi_table(
 				array(
-					__( 'Orders', 'store-agent-toolkit' )          => array( $cur['orders'], $summary['change_percent']['orders'] ),
-					__( 'Net sales', 'store-agent-toolkit' )       => array( self::money( $cur['net_sales'] ), $summary['change_percent']['net_sales'] ),
-					__( 'Items sold', 'store-agent-toolkit' )      => array( $cur['items_sold'], $summary['change_percent']['items_sold'] ),
+					__( 'Orders', 'store-agent-toolkit' ) => array( $cur['orders'], $summary['change_percent']['orders'] ),
+					__( 'Net sales', 'store-agent-toolkit' ) => array( self::money( $cur['net_sales'] ), $summary['change_percent']['net_sales'] ),
+					__( 'Items sold', 'store-agent-toolkit' ) => array( $cur['items_sold'], $summary['change_percent']['items_sold'] ),
 					__( 'Avg. order value', 'store-agent-toolkit' ) => array( self::money( $cur['avg_order_value'] ), $summary['change_percent']['avg_order_value'] ),
 				)
 			);

@@ -23,6 +23,7 @@ class SATK_Plugin {
 
 		if ( is_admin() ) {
 			SATK_Admin::init();
+			SATK_Server_Cron::init();
 		}
 
 		add_action( 'admin_notices', array( __CLASS__, 'requirement_notices' ) );

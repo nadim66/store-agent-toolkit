@@ -37,7 +37,8 @@ Net sales, orders, average order value, items sold, refunds and customers, each 
 * Weekly store summary every Monday morning.
 * Daily stock alert, only on days when something is about to run out.
 * "Send test email" buttons so you can see them right away.
-* Runs in the background with WooCommerce's own scheduler. No cPanel or server cron needed.
+* Runs in the background with WooCommerce's own scheduler. No server cron needed.
+* Quiet site? One optional button adds a real server cron job through your cPanel, so emails always arrive on time. Your cPanel password is used once and never saved.
 
 **🖥️ Dashboard widget**
 Your last 7 days of sales and the products running out, right on the WordPress dashboard.
@@ -91,7 +92,11 @@ No. Every feature only reads data.
 
 = Do I need to set up a cron job? =
 
-No. Emails are scheduled with WooCommerce's built-in background scheduler, which runs on normal site traffic.
+No. Emails are scheduled with WooCommerce's built-in background scheduler, which runs on normal site traffic. If your site gets very few visitors, open Settings and click "Set up server cron": enter your cPanel username and password once and the plugin adds the cron job for you. Without cPanel, the same page shows the exact command to give your hosting support.
+
+= Is my cPanel password stored? =
+
+No. It is used for that one request to your own cPanel, then discarded. It is never saved, logged or sent anywhere else.
 
 = The reports say Analytics data is not available. =
 
@@ -107,7 +112,7 @@ Only the insights you leave switched on in Settings, and only when it connects a
 
 = Does this plugin connect to external services? =
 
-No. The plugin itself makes no outgoing requests. If you connect a desktop AI app, the settings shown on the Connect AI page tell that app to use the open-source `@automattic/mcp-wordpress-remote` connector on your own computer; that runs outside your website.
+The plugin makes no outgoing requests on its own. There is one exception that only happens when you click it: the optional "Set up server cron" button sends your cPanel username and password (or API token) to the cPanel address you type in (your own hosting account, cPanel by WebPros: https://www.cpanel.net/, privacy policy: https://www.webpros.com/privacy-policy) to add one cron job. If you connect a desktop AI app, the settings shown on the Connect AI page tell that app to use the open-source `@automattic/mcp-wordpress-remote` connector on your own computer; that runs outside your website.
 
 == Changelog ==
 

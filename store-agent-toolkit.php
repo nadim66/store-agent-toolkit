@@ -28,6 +28,7 @@ require_once SATK_DIR . 'includes/class-satk-insights.php';
 require_once SATK_DIR . 'includes/class-satk-logger.php';
 require_once SATK_DIR . 'includes/class-satk-abilities.php';
 require_once SATK_DIR . 'includes/class-satk-notifications.php';
+require_once SATK_DIR . 'includes/class-satk-server-cron.php';
 require_once SATK_DIR . 'includes/class-satk-admin.php';
 require_once SATK_DIR . 'includes/class-satk-plugin.php';
 

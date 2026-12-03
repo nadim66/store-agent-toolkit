@@ -182,7 +182,13 @@ class SATK_Admin {
 			'mail_ok'   => array( 'success', __( 'Test email sent. Check your inbox (and spam folder).', 'store-agent-toolkit' ) ),
 			'mail_fail' => array( 'error', __( 'The email could not be sent. Your site may need an SMTP plugin to send email.', 'store-agent-toolkit' ) ),
 			'key_fail'  => array( 'error', __( 'The connection key could not be created. Application passwords may be turned off on this site, or the site is not using HTTPS.', 'store-agent-toolkit' ) ),
+			'cron_ok'   => array( 'success', __( 'Server cron job is set up. Email reports will now go out on time even when nobody visits the site.', 'store-agent-toolkit' ) ),
 		);
+		if ( 'cron_fail' === $msg ) {
+			$error = get_transient( 'satk_server_cron_error_' . get_current_user_id() );
+			delete_transient( 'satk_server_cron_error_' . get_current_user_id() );
+			$map['cron_fail'] = array( 'error', $error ? $error : __( 'The server cron job could not be added.', 'store-agent-toolkit' ) );
+		}
 		if ( isset( $map[ $msg ] ) ) {
 			printf( '<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>', esc_attr( $map[ $msg ][0] ), esc_html( $map[ $msg ][1] ) );
 		}
@@ -593,7 +599,7 @@ class SATK_Admin {
 		echo '</li>';
 
 		// Step 4.
-		echo '<li class="' . ( $new_key ? 'is-done' : 'is-todo' ) . '"><h3>' . esc_html__( 'Paste into your AI assistant', 'store-agent-toolkit' ) . '</h3>';
+		echo '<li id="step-4" class="' . ( $new_key ? 'is-done' : 'is-todo' ) . '"><h3>' . esc_html__( 'Paste into your AI assistant', 'store-agent-toolkit' ) . '</h3>';
 		if ( $new_key ) {
 			$username = $user->user_login;
 			$desktop  = wp_json_encode(
@@ -699,6 +705,8 @@ class SATK_Admin {
 		}
 		echo '</form>';
 
+		self::server_cron_section();
+
 		if ( $can ) {
 			echo '<h2>' . esc_html__( 'Try the emails', 'store-agent-toolkit' ) . '</h2><p>';
 			foreach ( array(
@@ -713,6 +721,60 @@ class SATK_Admin {
 			}
 			echo '</p>';
 		}
+	}
+
+	/**
+	 * Server cron (cPanel) section on the settings tab.
+	 */
+	private static function server_cron_section() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$status = SATK_Server_Cron::status();
+
+		echo '<h2 id="server-cron">' . esc_html__( 'Make email reports always on time (optional)', 'store-agent-toolkit' ) . '</h2>';
+		echo '<p class="satk-muted" style="max-width:820px">' . esc_html__( 'WordPress runs scheduled tasks when someone visits your site. On quiet sites an email can arrive late. A server cron job fixes that by waking WordPress every 15 minutes. If your hosting has cPanel, this button sets it up for you.', 'store-agent-toolkit' ) . '</p>';
+
+		if ( $status ) {
+			echo '<p class="satk-good">&#10004; ' . esc_html(
+				sprintf(
+					/* translators: 1: date, 2: cPanel host */
+					__( 'Server cron is set up (%1$s, on %2$s).', 'store-agent-toolkit' ),
+					wp_date( 'j M Y H:i', (int) $status['time'] ),
+					(string) $status['host']
+				)
+			) . '</p>';
+		}
+
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="satk-panel" style="max-width:820px" autocomplete="off">';
+		wp_nonce_field( 'satk_server_cron' );
+		echo '<input type="hidden" name="action" value="satk_server_cron" />';
+		echo '<table class="form-table" role="presentation">';
+		printf(
+			'<tr><th scope="row"><label for="satk_cpanel_url">%1$s</label></th><td><input type="url" class="regular-text" id="satk_cpanel_url" name="cpanel_url" value="%2$s" /><p class="description">%3$s</p></td></tr>',
+			esc_html__( 'cPanel address', 'store-agent-toolkit' ),
+			esc_attr( SATK_Server_Cron::default_url() ),
+			esc_html__( 'Usually your domain with :2083 at the end. Your hosting welcome email has it.', 'store-agent-toolkit' )
+		);
+		printf(
+			'<tr><th scope="row"><label for="satk_cpanel_user">%1$s</label></th><td><input type="text" class="regular-text" id="satk_cpanel_user" name="cpanel_user" autocomplete="off" /></td></tr>',
+			esc_html__( 'cPanel username', 'store-agent-toolkit' )
+		);
+		printf(
+			'<tr><th scope="row"><label for="satk_cpanel_secret">%1$s</label></th><td><input type="password" class="regular-text" id="satk_cpanel_secret" name="cpanel_secret" autocomplete="new-password" /><p><label><input type="radio" name="cpanel_auth" value="password" checked="checked" /> %2$s</label> &nbsp; <label><input type="radio" name="cpanel_auth" value="token" /> %3$s</label></p><p class="description">%4$s</p></td></tr>',
+			esc_html__( 'cPanel password or API token', 'store-agent-toolkit' ),
+			esc_html__( 'Password', 'store-agent-toolkit' ),
+			esc_html__( 'API token', 'store-agent-toolkit' ),
+			esc_html__( 'Used once to add the job, then forgotten. It is never saved and only sent to the cPanel address above.', 'store-agent-toolkit' )
+		);
+		echo '</table>';
+		submit_button( $status ? __( 'Check / set up again', 'store-agent-toolkit' ) : __( 'Set up server cron', 'store-agent-toolkit' ), 'primary', '', false );
+		echo '</form>';
+
+		echo '<details style="max-width:820px;margin-top:8px"><summary>' . esc_html__( 'No cPanel, or prefer to do it yourself?', 'store-agent-toolkit' ) . '</summary>';
+		echo '<p>' . esc_html__( 'Add a cron job that runs every 15 minutes with this command (or send it to your hosting support):', 'store-agent-toolkit' ) . '</p>';
+		self::copy_block( __( 'Cron command', 'store-agent-toolkit' ), __( 'Schedule: */15 * * * *', 'store-agent-toolkit' ), SATK_Server_Cron::command() );
+		echo '</details>';
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -1021,7 +1083,7 @@ class SATK_Admin {
 	 * @param string $text  Text to copy.
 	 */
 	private static function copy_block( $title, $help, $text ) {
-		echo '<div class="satk-copy-block" id="step-4"><div class="satk-copy-head"><strong>' . esc_html( $title ) . '</strong>';
+		echo '<div class="satk-copy-block"><div class="satk-copy-head"><strong>' . esc_html( $title ) . '</strong>';
 		echo '<button type="button" class="button button-primary satk-copy" data-copy="' . esc_attr( $text ) . '">' . esc_html__( 'Copy', 'store-agent-toolkit' ) . '</button></div>';
 		echo '<p class="satk-muted">' . esc_html( $help ) . '</p><pre>' . esc_html( $text ) . '</pre></div>';
 	}

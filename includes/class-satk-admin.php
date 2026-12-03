@@ -534,7 +534,26 @@ class SATK_Admin {
 			delete_transient( 'satk_new_key_' . $user->ID );
 		}
 
-		echo '<p class="satk-lead">' . esc_html__( 'Connect Claude, ChatGPT or another AI assistant to your store in four steps. Everything is done with buttons; you only copy and paste one block at the end.', 'store-agent-toolkit' ) . '</p>';
+		echo '<div class="satk-explain">';
+		echo '<div class="satk-explain-text">';
+		echo '<h2>' . esc_html__( 'Ask your store questions in plain words', 'store-agent-toolkit' ) . '</h2>';
+		echo '<p>' . esc_html__( 'If you use an AI assistant such as Claude, you can connect it to this store. Then, instead of opening reports, you just ask, and the assistant answers using your real store data from the other tabs.', 'store-agent-toolkit' ) . '</p>';
+		echo '<ul class="satk-explain-list">';
+		echo '<li><strong>' . esc_html__( 'Where do I see the answer?', 'store-agent-toolkit' ) . '</strong> ' . esc_html__( 'In your AI app (for example the Claude desktop app), not inside WordPress. You type a question there and it replies.', 'store-agent-toolkit' ) . '</li>';
+		echo '<li><strong>' . esc_html__( 'Do I need this?', 'store-agent-toolkit' ) . '</strong> ' . esc_html__( 'No, it is optional. All reports, emails and CSV downloads already work without it. Skip this page if you do not use an AI assistant.', 'store-agent-toolkit' ) . '</li>';
+		echo '<li><strong>' . esc_html__( 'Does it cost anything?', 'store-agent-toolkit' ) . '</strong> ' . esc_html__( 'This plugin is free. You use the AI app you already have.', 'store-agent-toolkit' ) . '</li>';
+		echo '<li><strong>' . esc_html__( 'Is it safe?', 'store-agent-toolkit' ) . '</strong> ' . esc_html__( 'The assistant can only read the reports you allow in Settings. It cannot change products, orders or customers. Every request is listed in the AI activity log.', 'store-agent-toolkit' ) . '</li>';
+		echo '</ul></div>';
+
+		echo '<div class="satk-chat" aria-hidden="true">';
+		echo '<div class="satk-chat-head">' . esc_html__( 'Example in your AI app', 'store-agent-toolkit' ) . '</div>';
+		echo '<div class="satk-bubble is-user">' . esc_html__( 'Which products will run out in the next two weeks?', 'store-agent-toolkit' ) . '</div>';
+		echo '<div class="satk-bubble is-ai">' . esc_html__( 'Two products need attention: Blue Hoodie has 6 left and sells about 0.7 a day, so it runs out around 12 December. Reorder about 14. Sold Out Mug is already out of stock.', 'store-agent-toolkit' ) . '</div>';
+		echo '<div class="satk-bubble is-user">' . esc_html__( 'How were sales this week compared with last week?', 'store-agent-toolkit' ) . '</div>';
+		echo '<div class="satk-bubble is-ai">' . esc_html__( 'Net sales were $378 from 7 orders, up 12% on last week. Average order value stayed at $54.', 'store-agent-toolkit' ) . '</div>';
+		echo '</div></div>';
+
+		echo '<p class="satk-lead">' . esc_html__( 'Set it up once in four steps. Everything is done with buttons; at the end you copy and paste one block into your AI app.', 'store-agent-toolkit' ) . '</p>';
 		echo '<ol class="satk-steps">';
 
 		// Step 1.
@@ -549,9 +568,9 @@ class SATK_Admin {
 
 		// Step 2.
 		$adapter_done = $adapter && $adapter['active'];
-		echo '<li class="' . ( $adapter_done ? 'is-done' : 'is-todo' ) . '"><h3>' . esc_html__( 'Install the free MCP Adapter plugin', 'store-agent-toolkit' ) . '</h3>';
+		echo '<li class="' . ( $adapter_done ? 'is-done' : 'is-todo' ) . '"><h3>' . esc_html__( 'Install the free "translator" plugin (MCP Adapter)', 'store-agent-toolkit' ) . '</h3>';
 		if ( $adapter_done ) {
-			echo '<p>' . esc_html__( 'Done. MCP Adapter is active.', 'store-agent-toolkit' ) . '</p>';
+			echo '<p>' . esc_html__( 'Done. The translator (MCP Adapter) is active. You never need to open it.', 'store-agent-toolkit' ) . '</p>';
 		} elseif ( $adapter ) {
 			echo '<p>' . esc_html__( 'It is installed but not active.', 'store-agent-toolkit' ) . '</p>';
 			if ( current_user_can( 'activate_plugins' ) ) {
@@ -559,7 +578,7 @@ class SATK_Admin {
 				echo '<a class="button button-primary" href="' . esc_url( $url ) . '">' . esc_html__( 'Activate MCP Adapter', 'store-agent-toolkit' ) . '</a>';
 			}
 		} else {
-			echo '<p>' . esc_html__( 'MCP Adapter is the official WordPress plugin that lets AI assistants talk to your site. It is free and made by the WordPress AI team.', 'store-agent-toolkit' ) . '</p>';
+			echo '<p>' . esc_html__( 'Why is this needed? AI apps talk in a language called MCP. WordPress does not speak it on its own. MCP Adapter is the free, official plugin from the WordPress team that translates between the two. Without it, your AI app cannot reach your store. You install it once and never need to open it.', 'store-agent-toolkit' ) . '</p>';
 			if ( current_user_can( 'install_plugins' ) ) {
 				$url = wp_nonce_url( self_admin_url( 'update.php?action=install-plugin&plugin=mcp-adapter' ), 'install-plugin_mcp-adapter' );
 				echo '<a class="button button-primary" href="' . esc_url( $url ) . '">' . esc_html__( 'Install MCP Adapter', 'store-agent-toolkit' ) . '</a> ';

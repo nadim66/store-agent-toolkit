@@ -67,3 +67,12 @@
 .satk-mock-input { display: inline-block; border: 1px solid #8c8f94; border-radius: 3px; padding: 3px 8px; min-width: 60px; background: #fff; font-family: monospace; }
 .satk-mock-input.is-wide { flex: 1; word-break: break-all; font-size: 11px; }
 .satk-mock-btn { display: inline-block; background: #2271b1; color: #fff; border-radius: 3px; padding: 4px 12px; }
+
+.satk-explain { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; max-width: 1100px; background: #fff; border: 1px solid #dcdcde; border-radius: 8px; padding: 4px 20px 16px; margin: 12px 0 16px; }
+.satk-explain-list li { margin-bottom: 8px; }
+.satk-chat { background: #f6f7f7; border-radius: 8px; padding: 12px; margin-top: 16px; align-self: start; }
+.satk-chat-head { font-size: 12px; color: #646970; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 8px; }
+.satk-bubble { padding: 8px 12px; border-radius: 12px; margin: 6px 0; max-width: 90%; line-height: 1.4; }
+.satk-bubble.is-user { background: #2271b1; color: #fff; margin-left: auto; border-bottom-right-radius: 3px; }
+.satk-bubble.is-ai { background: #fff; border: 1px solid #dcdcde; border-bottom-left-radius: 3px; }
+@media (max-width: 900px) { .satk-explain { grid-template-columns: 1fr; } }

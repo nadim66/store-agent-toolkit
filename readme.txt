@@ -1,4 +1,4 @@
-=== Store Agent Toolkit for WooCommerce ===
+=== Store Agent Toolkit ===
 Contributors: nadimwpdev
 Tags: woocommerce, inventory, stock forecast, sales report, ai
 Requires at least: 6.9

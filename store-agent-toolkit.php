@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       Store Agent Toolkit for WooCommerce
+ * Plugin Name:       Store Agent Toolkit
  * Plugin URI:        https://github.com/nadim66/store-agent-toolkit
  * Description:       Store insights dashboard for WooCommerce: stock run-out forecast with reorder suggestions, best sellers, slow movers, orders that need attention, weekly email reports and a one-click AI connection so Claude, ChatGPT and other assistants can answer questions about your store.
  * Version:           1.0.0

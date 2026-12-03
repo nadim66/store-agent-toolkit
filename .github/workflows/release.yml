@@ -1,0 +1,46 @@
+name: Release
+
+# Push a tag like 1.0.1 to publish:
+#   - a GitHub release with the plugin zip
+#   - the same version to WordPress.org (when SVN secrets are set)
+
+on:
+  push:
+    tags: ['*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check version numbers match the tag
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          grep -q "Version:           ${TAG}" store-agent-toolkit.php || { echo "Plugin header version is not ${TAG}"; exit 1; }
+          grep -q "Stable tag: ${TAG}" readme.txt || { echo "readme.txt Stable tag is not ${TAG}"; exit 1; }
+          grep -q "'SATK_VERSION', '${TAG}'" store-agent-toolkit.php || { echo "SATK_VERSION is not ${TAG}"; exit 1; }
+
+      - name: Build zip
+        run: |
+          mkdir -p build/store-agent-toolkit
+          rsync -a --exclude-from=.distignore ./ build/store-agent-toolkit/
+          cd build && zip -r ../store-agent-toolkit.zip store-agent-toolkit
+
+      - name: GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: store-agent-toolkit.zip
+          generate_release_notes: true
+
+      - name: Deploy to WordPress.org
+        if: ${{ env.SVN_USERNAME != '' }}
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        env:
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: store-agent-toolkit

@@ -226,6 +226,13 @@ class SATK_Abilities {
 				),
 			);
 
+			$callback                 = $args['execute_callback'];
+			$args['execute_callback'] = static function ( $input = null ) use ( $callback, $name ) {
+				$result = call_user_func( $callback, $input );
+				SATK_Logger::log( $name, $input, ! is_wp_error( $result ) );
+				return $result;
+			};
+
 			wp_register_ability( $name, $args );
 		}
 	}

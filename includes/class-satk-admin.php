@@ -126,20 +126,39 @@ class SATK_Admin {
 			$tab = 'overview';
 		}
 
-		echo '<div class="wrap satk-wrap">';
-		echo '<h1 class="satk-title">' . esc_html__( 'Store Insights', 'store-agent-toolkit' ) . '</h1>';
-		self::notices();
+		$icons = array(
+			'overview' => 'dashicons-chart-area',
+			'stock'    => 'dashicons-archive',
+			'top'      => 'dashicons-awards',
+			'slow'     => 'dashicons-clock',
+			'orders'   => 'dashicons-flag',
+			'activity' => 'dashicons-list-view',
+			'connect'  => 'dashicons-admin-links',
+			'settings' => 'dashicons-admin-generic',
+		);
 
-		echo '<nav class="nav-tab-wrapper satk-tabs">';
+		echo '<div class="wrap satk-wrap">';
+		echo '<div class="satk-header"><div class="satk-brand"><span class="satk-logo dashicons dashicons-chart-bar"></span><div>';
+		echo '<h1 class="satk-title">' . esc_html__( 'Store Insights', 'store-agent-toolkit' ) . '</h1>';
+		echo '<p class="satk-subtitle">' . esc_html__( 'What sells, what runs out and what needs your attention.', 'store-agent-toolkit' ) . '</p>';
+		echo '</div></div>';
+		echo '<div class="satk-header-actions"><a class="button" href="' . esc_url( self::url( 'settings' ) ) . '"><span class="dashicons dashicons-email-alt"></span> ' . esc_html__( 'Email reports', 'store-agent-toolkit' ) . '</a> ';
+		echo '<a class="button button-primary" href="' . esc_url( self::url( 'connect' ) ) . '"><span class="dashicons dashicons-format-chat"></span> ' . esc_html__( 'Ask AI', 'store-agent-toolkit' ) . '</a></div></div>';
+
+		echo '<nav class="satk-tabs" aria-label="' . esc_attr__( 'Store Insights sections', 'store-agent-toolkit' ) . '">';
 		foreach ( $tabs as $slug => $label ) {
 			printf(
-				'<a href="%1$s" class="nav-tab %2$s">%3$s</a>',
+				'<a href="%1$s" class="satk-tab %2$s"%4$s><span class="dashicons %5$s"></span>%3$s</a>',
 				esc_url( self::url( $slug ) ),
-				$slug === $tab ? 'nav-tab-active' : '',
-				esc_html( $label )
+				$slug === $tab ? 'is-active' : '',
+				esc_html( $label ),
+				$slug === $tab ? ' aria-current="page"' : '',
+				esc_attr( $icons[ $slug ] )
 			);
 		}
-		echo '</nav><div class="satk-body">';
+		echo '</nav>';
+		self::notices();
+		echo '<div class="satk-body">';
 
 		switch ( $tab ) {
 			case 'stock':
@@ -250,27 +269,27 @@ class SATK_Admin {
 
 		echo '<p class="satk-muted">' . esc_html(
 			sprintf(
-				/* translators: 1: start, 2: end */
-				__( 'Showing %1$s to %2$s, compared with the same length of time just before.', 'store-agent-toolkit' ),
-				$summary['period']['start'],
-				$summary['period']['end']
+				/* translators: 1: start date, 2: end date */
+				__( '%1$s – %2$s, compared with the same number of days before.', 'store-agent-toolkit' ),
+				wp_date( 'j M Y', strtotime( $summary['period']['start'] ) ),
+				wp_date( 'j M Y', strtotime( $summary['period']['end'] ) )
 			)
 		) . '</p>';
 
 		echo '<div class="satk-cards">';
-		self::card( __( 'Net sales', 'store-agent-toolkit' ), wc_price( $cur['net_sales'] ), $chg['net_sales'], wc_price( $prev['net_sales'] ) );
-		self::card( __( 'Orders', 'store-agent-toolkit' ), esc_html( (string) $cur['orders'] ), $chg['orders'], esc_html( (string) $prev['orders'] ) );
-		self::card( __( 'Avg. order value', 'store-agent-toolkit' ), wc_price( $cur['avg_order_value'] ), $chg['avg_order_value'], wc_price( $prev['avg_order_value'] ) );
-		self::card( __( 'Items sold', 'store-agent-toolkit' ), esc_html( (string) $cur['items_sold'] ), $chg['items_sold'], esc_html( (string) $prev['items_sold'] ) );
-		self::card( __( 'Refunds', 'store-agent-toolkit' ), wc_price( $cur['refunds'] ), null, wc_price( $prev['refunds'] ) );
-		self::card( __( 'Customers', 'store-agent-toolkit' ), esc_html( (string) $cur['customers'] ), null, esc_html( (string) $prev['customers'] ) );
+		self::card( __( 'Net sales', 'store-agent-toolkit' ), wc_price( $cur['net_sales'] ), $chg['net_sales'], wc_price( $prev['net_sales'] ), 'dashicons-money-alt', 'blue' );
+		self::card( __( 'Orders', 'store-agent-toolkit' ), esc_html( (string) $cur['orders'] ), $chg['orders'], esc_html( (string) $prev['orders'] ), 'dashicons-cart', 'purple' );
+		self::card( __( 'Avg. order value', 'store-agent-toolkit' ), wc_price( $cur['avg_order_value'] ), $chg['avg_order_value'], wc_price( $prev['avg_order_value'] ), 'dashicons-chart-line', 'teal' );
+		self::card( __( 'Items sold', 'store-agent-toolkit' ), esc_html( (string) $cur['items_sold'] ), $chg['items_sold'], esc_html( (string) $prev['items_sold'] ), 'dashicons-products', 'orange' );
 		echo '</div>';
+
+		self::sales_chart( $summary, $cur );
 
 		echo '<div class="satk-grid">';
 
 		// Stock alerts.
 		$stock = SATK_Insights::stock_forecast( self::stock_input( 5 ) );
-		echo '<div class="satk-panel"><h2>' . esc_html__( 'Running out soon', 'store-agent-toolkit' ) . '</h2>';
+		self::panel_open( __( 'Running out soon', 'store-agent-toolkit' ), 'dashicons-archive', self::url( 'stock' ) );
 		if ( ! is_wp_error( $stock ) && $stock['products'] ) {
 			$rows = array();
 			foreach ( $stock['products'] as $p ) {
@@ -278,13 +297,13 @@ class SATK_Admin {
 			}
 			self::table( array( __( 'Product', 'store-agent-toolkit' ), __( 'Days left', 'store-agent-toolkit' ) ), $rows, true );
 		} else {
-			echo '<p class="satk-good">' . esc_html__( 'Nothing is running out soon.', 'store-agent-toolkit' ) . '</p>';
+			self::empty_state( 'dashicons-yes-alt', __( 'Nothing is running out soon.', 'store-agent-toolkit' ) );
 		}
-		echo '<a href="' . esc_url( self::url( 'stock' ) ) . '">' . esc_html__( 'Full stock forecast', 'store-agent-toolkit' ) . ' &rarr;</a></div>';
+		echo '</div>';
 
 		// Top products.
 		$top = SATK_Insights::top_products( array_merge( $input, array( 'limit' => 5 ) ) );
-		echo '<div class="satk-panel"><h2>' . esc_html__( 'Best sellers', 'store-agent-toolkit' ) . '</h2>';
+		self::panel_open( __( 'Best sellers', 'store-agent-toolkit' ), 'dashicons-awards', self::url( 'top' ) );
 		if ( ! is_wp_error( $top ) && $top['products'] ) {
 			$rows = array();
 			foreach ( $top['products'] as $p ) {
@@ -292,13 +311,14 @@ class SATK_Admin {
 			}
 			self::table( array( __( 'Product', 'store-agent-toolkit' ), __( 'Sold', 'store-agent-toolkit' ), __( 'Revenue', 'store-agent-toolkit' ) ), $rows, true );
 		} else {
-			echo '<p class="satk-muted">' . esc_html__( 'No sales in this period.', 'store-agent-toolkit' ) . '</p>';
+			self::empty_state( 'dashicons-chart-bar', __( 'No sales in this period.', 'store-agent-toolkit' ) );
 		}
-		echo '<a href="' . esc_url( self::url( 'top' ) ) . '">' . esc_html__( 'All top products', 'store-agent-toolkit' ) . ' &rarr;</a></div>';
+		echo '</div>';
 
 		// Orders needing attention.
 		$attn = SATK_Insights::orders_needing_attention( array( 'limit_per_group' => 1 ) );
-		echo '<div class="satk-panel"><h2>' . esc_html__( 'Orders needing attention', 'store-agent-toolkit' ) . '</h2><ul class="satk-list">';
+		self::panel_open( __( 'Needs attention', 'store-agent-toolkit' ), 'dashicons-flag', self::url( 'orders' ) );
+		echo '<ul class="satk-list">';
 		foreach ( $attn['groups'] as $key => $group ) {
 			printf(
 				'<li><span class="satk-count %1$s">%2$d</span> %3$s</li>',
@@ -307,7 +327,7 @@ class SATK_Admin {
 				esc_html( $group['reason'] )
 			);
 		}
-		echo '</ul><a href="' . esc_url( self::url( 'orders' ) ) . '">' . esc_html__( 'See the orders', 'store-agent-toolkit' ) . ' &rarr;</a></div>';
+		echo '</ul></div>';
 
 		echo '</div>';
 	}
@@ -764,6 +784,9 @@ class SATK_Admin {
 			__( 'Weekday', 'store-agent-toolkit' ) => '*',
 		);
 
+		if ( 'working' === $status ) {
+			echo '<details><summary>' . esc_html__( 'Show the setup steps again', 'store-agent-toolkit' ) . '</summary>';
+		}
 		echo '<ol class="satk-steps">';
 
 		// Step 1.
@@ -804,6 +827,9 @@ class SATK_Admin {
 		echo '<p>' . esc_html__( 'Within 15 minutes the box above turns green and says "Server cron is working". Click the button to check.', 'store-agent-toolkit' ) . '</p>';
 		echo '<a class="button" href="' . esc_url( self::url( 'settings' ) . '#server-cron' ) . '">' . esc_html__( 'Check again', 'store-agent-toolkit' ) . '</a></li>';
 		echo '</ol>';
+		if ( 'working' === $status ) {
+			echo '</details>';
+		}
 
 		// Other panels and help.
 		echo '<details style="max-width:900px"><summary>' . esc_html__( 'No cPanel? (Hostinger, Plesk, DirectAdmin, others)', 'store-agent-toolkit' ) . '</summary>';
@@ -1087,19 +1113,86 @@ class SATK_Admin {
 	 * @param string     $value    Escaped HTML value.
 	 * @param float|null $change   Change percent.
 	 * @param string     $previous Escaped HTML previous value.
+	 * @param string     $icon     Dashicon class.
+	 * @param string     $tone     Colour tone.
 	 */
-	private static function card( $label, $value, $change = null, $previous = '' ) {
-		echo '<div class="satk-card"><div class="satk-card-label">' . esc_html( $label ) . '</div>';
-		echo '<div class="satk-card-value">' . wp_kses_post( $value ) . '</div>';
+	private static function card( $label, $value, $change = null, $previous = '', $icon = '', $tone = 'blue' ) {
+		echo '<div class="satk-card is-' . esc_attr( $tone ) . '">';
+		echo '<div class="satk-card-top"><span class="satk-card-label">' . esc_html( $label ) . '</span>';
+		if ( $icon ) {
+			echo '<span class="satk-card-icon dashicons ' . esc_attr( $icon ) . '"></span>';
+		}
+		echo '</div><div class="satk-card-value">' . wp_kses_post( $value ) . '</div><div class="satk-card-foot">';
 		if ( null !== $change ) {
 			$class = $change >= 0 ? 'is-up' : 'is-down';
-			echo '<div class="satk-change ' . esc_attr( $class ) . '">' . esc_html( ( $change >= 0 ? '▲ +' : '▼ ' ) . $change . '%' ) . '</div>';
+			echo '<span class="satk-change ' . esc_attr( $class ) . '">' . esc_html( ( $change >= 0 ? '↑ ' : '↓ ' ) . abs( $change ) . '%' ) . '</span> ';
 		}
 		if ( '' !== $previous ) {
 			/* translators: %s: previous value */
-			echo '<div class="satk-card-prev">' . wp_kses_post( sprintf( __( 'Before: %s', 'store-agent-toolkit' ), $previous ) ) . '</div>';
+			echo '<span class="satk-card-prev">' . wp_kses_post( sprintf( __( 'vs %s before', 'store-agent-toolkit' ), $previous ) ) . '</span>';
 		}
-		echo '</div>';
+		echo '</div></div>';
+	}
+
+	/**
+	 * Open a panel with a header and a "View all" link.
+	 *
+	 * @param string $title Title.
+	 * @param string $icon  Dashicon class.
+	 * @param string $url   Link.
+	 */
+	private static function panel_open( $title, $icon, $url ) {
+		echo '<div class="satk-panel"><div class="satk-panel-head"><h2><span class="dashicons ' . esc_attr( $icon ) . '"></span>' . esc_html( $title ) . '</h2>';
+		echo '<a class="satk-link" href="' . esc_url( $url ) . '">' . esc_html__( 'View all', 'store-agent-toolkit' ) . ' &rarr;</a></div>';
+	}
+
+	/**
+	 * Friendly empty state.
+	 *
+	 * @param string $icon Dashicon class.
+	 * @param string $text Text.
+	 */
+	private static function empty_state( $icon, $text ) {
+		echo '<div class="satk-empty"><span class="dashicons ' . esc_attr( $icon ) . '"></span><p>' . esc_html( $text ) . '</p></div>';
+	}
+
+	/**
+	 * Daily net sales bar chart for the selected period.
+	 *
+	 * @param array $summary Sales summary.
+	 * @param array $cur     Current totals.
+	 */
+	private static function sales_chart( $summary, $cur ) {
+		$days = SATK_Insights::daily_sales( $summary['period']['start'], $summary['period']['end'] );
+		if ( ! $days ) {
+			return;
+		}
+		$max = max( 1, max( wp_list_pluck( $days, 'net_sales' ) ) );
+
+		echo '<div class="satk-panel satk-chart-panel"><div class="satk-panel-head"><h2><span class="dashicons dashicons-chart-area"></span>' . esc_html__( 'Sales per day', 'store-agent-toolkit' ) . '</h2>';
+		echo '<span class="satk-muted">' . esc_html(
+			sprintf(
+				/* translators: 1: refunds, 2: customers */
+				__( 'Refunds: %1$s · Customers: %2$d', 'store-agent-toolkit' ),
+				wp_strip_all_tags( wc_price( $cur['refunds'] ) ),
+				$cur['customers']
+			)
+		) . '</span></div>';
+		echo '<div class="satk-chart" role="img" aria-label="' . esc_attr__( 'Bar chart of net sales per day', 'store-agent-toolkit' ) . '">';
+		$label_every = count( $days ) > 14 ? (int) ceil( count( $days ) / 10 ) : 1;
+		foreach ( array_values( $days ) as $i => $day ) {
+			$height = $day['net_sales'] > 0 ? max( 3, round( $day['net_sales'] / $max * 100 ) ) : 0;
+			$title  = sprintf(
+				/* translators: 1: date, 2: amount, 3: orders */
+				__( '%1$s: %2$s from %3$d orders', 'store-agent-toolkit' ),
+				wp_date( 'D j M', strtotime( $day['date'] ) ),
+				wp_strip_all_tags( wc_price( $day['net_sales'] ) ),
+				$day['orders']
+			);
+			echo '<div class="satk-bar-col" title="' . esc_attr( $title ) . '"><div class="satk-bar-track"><div class="satk-bar" style="height:' . esc_attr( (string) $height ) . '%">' . ( $day['net_sales'] > 0 && count( $days ) <= 31 ? '<span class="satk-bar-value">' . esc_html( (string) round( $day['net_sales'] ) ) . '</span>' : '' ) . '</div></div>';
+			echo '<span class="satk-bar-label">' . ( 0 === $i % $label_every ? esc_html( wp_date( 'j M', strtotime( $day['date'] ) ) ) : '&nbsp;' ) . '</span></div>';
+		}
+		echo '</div></div>';
 	}
 
 	/**
@@ -1110,7 +1203,7 @@ class SATK_Admin {
 	 * @param bool     $escaped Cells are escaped HTML.
 	 */
 	private static function table( $head, $rows, $escaped = true ) {
-		echo '<table class="widefat striped satk-table"><thead><tr>';
+		echo '<div class="satk-table-wrap"><table class="satk-table"><thead><tr>';
 		foreach ( $head as $h ) {
 			echo '<th>' . esc_html( $h ) . '</th>';
 		}
@@ -1122,7 +1215,7 @@ class SATK_Admin {
 			}
 			echo '</tr>';
 		}
-		echo '</tbody></table>';
+		echo '</tbody></table></div>';
 	}
 
 	/**

@@ -393,6 +393,61 @@ class SATK_Insights {
 	}
 
 	/**
+	 * Net sales and orders per day in a range (days with no sales included).
+	 *
+	 * @param string $start Local datetime.
+	 * @param string $end   Local datetime.
+	 * @return array[] Each: date, net_sales, orders.
+	 */
+	public static function daily_sales( $start, $end ) {
+		global $wpdb;
+
+		if ( is_wp_error( self::check_analytics_tables() ) ) {
+			return array();
+		}
+
+		$statuses     = self::paid_statuses();
+		$placeholders = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
+		$stats        = $wpdb->prefix . 'wc_order_stats';
+
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.DirectDatabaseQuery, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table names come from $wpdb->prefix; all values are placeholders.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT DATE(date_created) AS day, COALESCE(SUM(net_total), 0) AS net_sales, COUNT(*) AS orders
+				FROM {$stats}
+				WHERE parent_id = 0 AND status IN ({$placeholders})
+					AND date_created >= %s AND date_created <= %s
+				GROUP BY DATE(date_created)",
+				array_merge( $statuses, array( $start, $end ) )
+			),
+			ARRAY_A
+		);
+		// phpcs:enable
+
+		$by_day = array();
+		foreach ( (array) $rows as $row ) {
+			$by_day[ $row['day'] ] = $row;
+		}
+
+		$days   = array();
+		$cursor = new DateTimeImmutable( substr( $start, 0, 10 ) );
+		$last   = new DateTimeImmutable( substr( $end, 0, 10 ) );
+		$guard  = 0;
+		while ( $cursor <= $last && $guard < 93 ) {
+			$key    = $cursor->format( 'Y-m-d' );
+			$days[] = array(
+				'date'      => $key,
+				'net_sales' => isset( $by_day[ $key ] ) ? round( (float) $by_day[ $key ]['net_sales'], 2 ) : 0.0,
+				'orders'    => isset( $by_day[ $key ] ) ? (int) $by_day[ $key ]['orders'] : 0,
+			);
+			$cursor = $cursor->modify( '+1 day' );
+			++$guard;
+		}
+
+		return $days;
+	}
+
+	/**
 	 * Totals for one date range.
 	 *
 	 * @param string $start Local datetime.

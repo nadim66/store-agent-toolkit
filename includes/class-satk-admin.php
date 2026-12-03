@@ -182,13 +182,7 @@ class SATK_Admin {
 			'mail_ok'   => array( 'success', __( 'Test email sent. Check your inbox (and spam folder).', 'store-agent-toolkit' ) ),
 			'mail_fail' => array( 'error', __( 'The email could not be sent. Your site may need an SMTP plugin to send email.', 'store-agent-toolkit' ) ),
 			'key_fail'  => array( 'error', __( 'The connection key could not be created. Application passwords may be turned off on this site, or the site is not using HTTPS.', 'store-agent-toolkit' ) ),
-			'cron_ok'   => array( 'success', __( 'Server cron job is set up. Email reports will now go out on time even when nobody visits the site.', 'store-agent-toolkit' ) ),
 		);
-		if ( 'cron_fail' === $msg ) {
-			$error = get_transient( 'satk_server_cron_error_' . get_current_user_id() );
-			delete_transient( 'satk_server_cron_error_' . get_current_user_id() );
-			$map['cron_fail'] = array( 'error', $error ? $error : __( 'The server cron job could not be added.', 'store-agent-toolkit' ) );
-		}
 		if ( isset( $map[ $msg ] ) ) {
 			printf( '<div class="notice notice-%1$s is-dismissible"><p>%2$s</p></div>', esc_attr( $map[ $msg ][0] ), esc_html( $map[ $msg ][1] ) );
 		}
@@ -724,56 +718,93 @@ class SATK_Admin {
 	}
 
 	/**
-	 * Server cron (cPanel) section on the settings tab.
+	 * Server cron guide on the settings tab.
 	 */
 	private static function server_cron_section() {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			return;
-		}
 		$status = SATK_Server_Cron::status();
+		$last   = SATK_Server_Cron::last_seen();
 
-		echo '<h2 id="server-cron">' . esc_html__( 'Make email reports always on time (optional)', 'store-agent-toolkit' ) . '</h2>';
-		echo '<p class="satk-muted" style="max-width:820px">' . esc_html__( 'WordPress runs scheduled tasks when someone visits your site. On quiet sites an email can arrive late. A server cron job fixes that by waking WordPress every 15 minutes. If your hosting has cPanel, this button sets it up for you.', 'store-agent-toolkit' ) . '</p>';
+		echo '<h2 id="server-cron">' . esc_html__( 'Make email reports always on time (optional, 3 minutes)', 'store-agent-toolkit' ) . '</h2>';
+		echo '<p class="satk-muted" style="max-width:820px">' . esc_html__( 'WordPress runs scheduled tasks only when someone visits your site, so on quiet sites an email can arrive late. A "cron job" on your hosting wakes your site every 15 minutes. You add it once in your hosting control panel by copying and pasting. Follow the steps below.', 'store-agent-toolkit' ) . '</p>';
 
-		if ( $status ) {
-			echo '<p class="satk-good">&#10004; ' . esc_html(
-				sprintf(
-					/* translators: 1: date, 2: cPanel host */
-					__( 'Server cron is set up (%1$s, on %2$s).', 'store-agent-toolkit' ),
-					wp_date( 'j M Y H:i', (int) $status['time'] ),
-					(string) $status['host']
-				)
-			) . '</p>';
+		if ( 'working' === $status ) {
+			/* translators: %s: time ago */
+			echo '<div class="satk-cron-status is-ok">&#10004; ' . esc_html( sprintf( __( 'Server cron is working. Last run %s ago. Nothing else to do.', 'store-agent-toolkit' ), human_time_diff( $last ) ) ) . '</div>';
+		} elseif ( 'stale' === $status ) {
+			/* translators: %s: time ago */
+			echo '<div class="satk-cron-status is-warn">&#9888; ' . esc_html( sprintf( __( 'Server cron last ran %s ago. Please check that the cron job is still in your hosting panel.', 'store-agent-toolkit' ), human_time_diff( $last ) ) ) . '</div>';
+		} else {
+			echo '<div class="satk-cron-status">' . esc_html__( 'Not set up yet. When you finish the steps, this box turns green within 15 minutes.', 'store-agent-toolkit' ) . '</div>';
 		}
 
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="satk-panel" style="max-width:820px" autocomplete="off">';
-		wp_nonce_field( 'satk_server_cron' );
-		echo '<input type="hidden" name="action" value="satk_server_cron" />';
-		echo '<table class="form-table" role="presentation">';
-		printf(
-			'<tr><th scope="row"><label for="satk_cpanel_url">%1$s</label></th><td><input type="url" class="regular-text" id="satk_cpanel_url" name="cpanel_url" value="%2$s" /><p class="description">%3$s</p></td></tr>',
-			esc_html__( 'cPanel address', 'store-agent-toolkit' ),
-			esc_attr( SATK_Server_Cron::default_url() ),
-			esc_html__( 'Usually your domain with :2083 at the end. Your hosting welcome email has it.', 'store-agent-toolkit' )
+		$fields = array(
+			__( 'Minute', 'store-agent-toolkit' )  => '*/15',
+			__( 'Hour', 'store-agent-toolkit' )    => '*',
+			__( 'Day', 'store-agent-toolkit' )     => '*',
+			__( 'Month', 'store-agent-toolkit' )   => '*',
+			__( 'Weekday', 'store-agent-toolkit' ) => '*',
 		);
-		printf(
-			'<tr><th scope="row"><label for="satk_cpanel_user">%1$s</label></th><td><input type="text" class="regular-text" id="satk_cpanel_user" name="cpanel_user" autocomplete="off" /></td></tr>',
-			esc_html__( 'cPanel username', 'store-agent-toolkit' )
-		);
-		printf(
-			'<tr><th scope="row"><label for="satk_cpanel_secret">%1$s</label></th><td><input type="password" class="regular-text" id="satk_cpanel_secret" name="cpanel_secret" autocomplete="new-password" /><p><label><input type="radio" name="cpanel_auth" value="password" checked="checked" /> %2$s</label> &nbsp; <label><input type="radio" name="cpanel_auth" value="token" /> %3$s</label></p><p class="description">%4$s</p></td></tr>',
-			esc_html__( 'cPanel password or API token', 'store-agent-toolkit' ),
-			esc_html__( 'Password', 'store-agent-toolkit' ),
-			esc_html__( 'API token', 'store-agent-toolkit' ),
-			esc_html__( 'Used once to add the job, then forgotten. It is never saved and only sent to the cPanel address above.', 'store-agent-toolkit' )
-		);
-		echo '</table>';
-		submit_button( $status ? __( 'Check / set up again', 'store-agent-toolkit' ) : __( 'Set up server cron', 'store-agent-toolkit' ), 'primary', '', false );
-		echo '</form>';
 
-		echo '<details style="max-width:820px;margin-top:8px"><summary>' . esc_html__( 'No cPanel, or prefer to do it yourself?', 'store-agent-toolkit' ) . '</summary>';
-		echo '<p>' . esc_html__( 'Add a cron job that runs every 15 minutes with this command (or send it to your hosting support):', 'store-agent-toolkit' ) . '</p>';
-		self::copy_block( __( 'Cron command', 'store-agent-toolkit' ), __( 'Schedule: */15 * * * *', 'store-agent-toolkit' ), SATK_Server_Cron::command() );
+		echo '<ol class="satk-steps">';
+
+		// Step 1.
+		echo '<li><h3>' . esc_html__( 'Open your hosting control panel (cPanel)', 'store-agent-toolkit' ) . '</h3>';
+		echo '<p><a class="button button-primary" target="_blank" rel="noopener noreferrer" href="' . esc_url( SATK_Server_Cron::cpanel_url() ) . '">' . esc_html__( 'Open cPanel', 'store-agent-toolkit' ) . ' &#8599;</a> ';
+		echo '<code>' . esc_html( SATK_Server_Cron::cpanel_url() ) . '</code></p>';
+		echo '<p class="satk-muted">' . esc_html__( 'Log in with the cPanel username and password from your hosting welcome email. If the button does not open a login page, log in to your hosting account and click "cPanel" there.', 'store-agent-toolkit' ) . '</p></li>';
+
+		// Step 2.
+		echo '<li><h3>' . esc_html__( 'Open "Cron Jobs"', 'store-agent-toolkit' ) . '</h3>';
+		echo '<p>' . esc_html__( 'Type "cron" in the search box at the top of cPanel and click "Cron Jobs". It is in the Advanced section.', 'store-agent-toolkit' ) . '</p>';
+		echo '<div class="satk-mock" aria-hidden="true"><div class="satk-mock-bar"><span class="satk-mock-search">&#128269; cron</span></div>';
+		echo '<div class="satk-mock-tiles"><span class="satk-mock-tile">&#9881;<br />Terminal</span><span class="satk-mock-tile is-hl">&#9200;<br />Cron Jobs</span><span class="satk-mock-tile">&#128202;<br />Track DNS</span></div>';
+		echo '<div class="satk-mock-arrow">&#11014; ' . esc_html__( 'click this one', 'store-agent-toolkit' ) . '</div></div></li>';
+
+		// Step 3.
+		echo '<li><h3>' . esc_html__( 'Fill in "Add New Cron Job" and click the blue button', 'store-agent-toolkit' ) . '</h3>';
+		echo '<p>' . esc_html__( 'Scroll to "Add New Cron Job". In "Common Settings" choose "Once Per Fifteen Minutes (*/15 * * * *)": that fills the five time boxes for you. Then copy the command below into the "Command" box and click "Add New Cron Job".', 'store-agent-toolkit' ) . '</p>';
+		echo '<div class="satk-mock satk-mock-form" aria-hidden="true">';
+		echo '<div class="satk-mock-title">Add New Cron Job</div>';
+		echo '<div class="satk-mock-row"><label>Common Settings</label><span class="satk-mock-input is-hl">Once Per Fifteen Minutes (*/15 * * * *) &#9662;</span></div>';
+		foreach ( $fields as $label => $value ) {
+			echo '<div class="satk-mock-row"><label>' . esc_html( $label ) . '</label><span class="satk-mock-input">' . esc_html( $value ) . '</span></div>';
+		}
+		echo '<div class="satk-mock-row"><label>Command</label><span class="satk-mock-input is-hl is-wide">' . esc_html( SATK_Server_Cron::command() ) . '</span></div>';
+		echo '<div class="satk-mock-row"><label></label><span class="satk-mock-btn">Add New Cron Job</span></div></div>';
+
+		self::copy_block( __( 'Command (paste into the "Command" box)', 'store-agent-toolkit' ), __( 'This is already made for your site. Just copy it.', 'store-agent-toolkit' ), SATK_Server_Cron::command() );
+
+		echo '<details><summary>' . esc_html__( 'The time boxes did not fill in? Copy each value', 'store-agent-toolkit' ) . '</summary><table class="widefat striped satk-table" style="max-width:420px"><tbody>';
+		foreach ( $fields as $label => $value ) {
+			echo '<tr><td>' . esc_html( $label ) . '</td><td><code>' . esc_html( $value ) . '</code></td><td><button type="button" class="button button-small satk-copy" data-copy="' . esc_attr( $value ) . '">' . esc_html__( 'Copy', 'store-agent-toolkit' ) . '</button></td></tr>';
+		}
+		echo '</tbody></table></details></li>';
+
+		// Step 4.
+		echo '<li><h3>' . esc_html__( 'Come back here', 'store-agent-toolkit' ) . '</h3>';
+		echo '<p>' . esc_html__( 'Within 15 minutes the box above turns green and says "Server cron is working". Click the button to check.', 'store-agent-toolkit' ) . '</p>';
+		echo '<a class="button" href="' . esc_url( self::url( 'settings' ) . '#server-cron' ) . '">' . esc_html__( 'Check again', 'store-agent-toolkit' ) . '</a></li>';
+		echo '</ol>';
+
+		// Other panels and help.
+		echo '<details style="max-width:900px"><summary>' . esc_html__( 'No cPanel? (Hostinger, Plesk, DirectAdmin, others)', 'store-agent-toolkit' ) . '</summary>';
+		echo '<ul class="satk-list" style="display:block">';
+		echo '<li>' . esc_html__( 'Hostinger (hPanel): Advanced > Cron Jobs. Choose "Custom", type */15 in Minute and * in the rest, paste the command.', 'store-agent-toolkit' ) . '</li>';
+		echo '<li>' . esc_html__( 'Plesk: Websites & Domains > Scheduled Tasks > Add Task > "Run a command". Paste the command and choose every 15 minutes.', 'store-agent-toolkit' ) . '</li>';
+		echo '<li>' . esc_html__( 'DirectAdmin: Advanced Features > Cron Jobs. Minute */15, the rest *, paste the command.', 'store-agent-toolkit' ) . '</li>';
+		echo '</ul>';
+		echo '<p>' . esc_html__( 'If wget is not available on your server, use this version instead:', 'store-agent-toolkit' ) . '</p>';
+		self::copy_block( __( 'Command (curl version)', 'store-agent-toolkit' ), '', SATK_Server_Cron::command( 'curl' ) );
+		echo '</details>';
+
+		$support = sprintf(
+			/* translators: 1: command, 2: site URL */
+			__( "Hello,\n\nPlease add this cron job to my hosting account so WordPress scheduled tasks run on time. It should run every 15 minutes (*/15 * * * *):\n\n%1\$s\n\nWebsite: %2\$s\n\nThank you!", 'store-agent-toolkit' ),
+			SATK_Server_Cron::command(),
+			home_url()
+		);
+		echo '<details style="max-width:900px"><summary>' . esc_html__( 'Rather ask your hosting company to do it?', 'store-agent-toolkit' ) . '</summary>';
+		self::copy_block( __( 'Message for your hosting support', 'store-agent-toolkit' ), __( 'Copy this and send it through your hosting live chat or ticket.', 'store-agent-toolkit' ), $support );
 		echo '</details>';
 	}
 

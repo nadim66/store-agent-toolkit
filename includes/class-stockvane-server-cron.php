@@ -10,7 +10,7 @@
  *
  * Nothing here contacts any outside service.
  *
- * @package StoreAgentToolkit
+ * @package Stockvane
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -18,10 +18,10 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Server cron helper.
  */
-class SATK_Server_Cron {
+class STOCKVANE_Server_Cron {
 
-	const OPTION = 'satk_server_cron_seen';
-	const PARAM  = 'satk_ping';
+	const OPTION = 'stockvane_server_cron_seen';
+	const PARAM  = 'stockvane_ping';
 
 	/**
 	 * Hooks.

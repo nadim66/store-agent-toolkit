@@ -6,7 +6,7 @@
  * (wc_order_stats and wc_order_product_lookup), which WooCommerce keeps
  * up to date in the background. They are fast to query even on large stores.
  *
- * @package StoreAgentToolkit
+ * @package Stockvane
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Computes insights. Every method only reads data.
  */
-class SATK_Insights {
+class STOCKVANE_Insights {
 
 	const MAX_LIMIT = 100;
 
@@ -200,7 +200,7 @@ class SATK_Insights {
 			$product    = wc_get_product( (int) $row['item_id'] );
 			$products[] = array(
 				'product_id'  => (int) $row['item_id'],
-				'name'        => $product ? $product->get_name() : __( '(deleted product)', 'store-agent-toolkit' ),
+				'name'        => $product ? $product->get_name() : __( '(deleted product)', 'stockvane' ),
 				'sku'         => $product ? (string) $product->get_sku() : '',
 				'quantity'    => (float) $row['quantity'],
 				'net_revenue' => round( (float) $row['revenue'], 2 ),
@@ -380,7 +380,7 @@ class SATK_Insights {
 		 *
 		 * @param string[] $statuses Statuses without the wc- prefix.
 		 */
-		$statuses = (array) apply_filters( 'satk_sales_statuses', $statuses );
+		$statuses = (array) apply_filters( 'stockvane_sales_statuses', $statuses );
 
 		return array_values(
 			array_map(
@@ -582,12 +582,12 @@ class SATK_Insights {
 				break;
 			case 'custom':
 				if ( empty( $input['start_date'] ) || empty( $input['end_date'] ) ) {
-					return new WP_Error( 'satk_missing_dates', __( 'A custom period needs start_date and end_date (YYYY-MM-DD).', 'store-agent-toolkit' ) );
+					return new WP_Error( 'stockvane_missing_dates', __( 'A custom period needs start_date and end_date (YYYY-MM-DD).', 'stockvane' ) );
 				}
 				$start = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $input['start_date'], $tz );
 				$end   = DateTimeImmutable::createFromFormat( '!Y-m-d', (string) $input['end_date'], $tz );
 				if ( ! $start || ! $end || $end < $start ) {
-					return new WP_Error( 'satk_bad_dates', __( 'Dates must be YYYY-MM-DD and end_date must not be before start_date.', 'store-agent-toolkit' ) );
+					return new WP_Error( 'stockvane_bad_dates', __( 'Dates must be YYYY-MM-DD and end_date must not be before start_date.', 'stockvane' ) );
 				}
 				$end = $end->modify( '+1 day -1 second' );
 				break;
@@ -631,8 +631,8 @@ class SATK_Insights {
 
 		if ( ! $ok ) {
 			return new WP_Error(
-				'satk_no_analytics',
-				__( 'WooCommerce Analytics data is not available on this store, so sales-based insights cannot be calculated. Make sure WooCommerce Analytics is enabled and its data import has finished.', 'store-agent-toolkit' )
+				'stockvane_no_analytics',
+				__( 'WooCommerce Analytics data is not available on this store, so sales-based insights cannot be calculated. Make sure WooCommerce Analytics is enabled and its data import has finished.', 'stockvane' )
 			);
 		}
 

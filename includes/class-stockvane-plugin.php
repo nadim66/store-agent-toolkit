@@ -2,7 +2,7 @@
 /**
  * Plugin bootstrap and settings storage.
  *
- * @package StoreAgentToolkit
+ * @package Stockvane
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -10,25 +10,31 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Main plugin class.
  */
-class SATK_Plugin {
+class STOCKVANE_Plugin {
 
-	const OPTION = 'satk_settings';
+	const OPTION = 'stockvane_settings';
+
+	/**
+	 * Read-only role for AI assistant connections.
+	 */
+	const VIEWER_ROLE = 'stockvane_insights_viewer';
 
 	/**
 	 * Wire everything up.
 	 */
 	public static function init() {
-		SATK_Abilities::init();
-		SATK_Notifications::init();
+		self::ensure_viewer_role();
+		STOCKVANE_Abilities::init();
+		STOCKVANE_Notifications::init();
 
-		SATK_Server_Cron::init();
+		STOCKVANE_Server_Cron::init();
 
 		if ( is_admin() ) {
-			SATK_Admin::init();
+			STOCKVANE_Admin::init();
 		}
 
 		add_action( 'admin_notices', array( __CLASS__, 'requirement_notices' ) );
-		add_filter( 'plugin_action_links_' . plugin_basename( SATK_FILE ), array( __CLASS__, 'action_links' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( STOCKVANE_FILE ), array( __CLASS__, 'action_links' ) );
 	}
 
 	/**
@@ -38,7 +44,7 @@ class SATK_Plugin {
 	 */
 	public static function defaults() {
 		return array(
-			'abilities'         => array_keys( SATK_Abilities::definitions() ),
+			'abilities'         => array_keys( STOCKVANE_Abilities::definitions() ),
 			'log_enabled'       => true,
 			'weekly_email'      => false,
 			'stock_alert_email' => false,
@@ -75,7 +81,7 @@ class SATK_Plugin {
 	 * @param array $values Raw values.
 	 */
 	public static function save_settings( $values ) {
-		$all      = array_keys( SATK_Abilities::definitions() );
+		$all      = array_keys( STOCKVANE_Abilities::definitions() );
 		$current  = self::settings();
 		$email    = isset( $values['email_to'] ) ? sanitize_email( $values['email_to'] ) : '';
 		$settings = array(
@@ -91,7 +97,7 @@ class SATK_Plugin {
 		);
 
 		update_option( self::OPTION, $settings, false );
-		SATK_Notifications::reschedule();
+		STOCKVANE_Notifications::reschedule();
 	}
 
 	/**
@@ -112,7 +118,7 @@ class SATK_Plugin {
 			return;
 		}
 		echo '<div class="notice notice-warning"><p>';
-		esc_html_e( 'Store Agent Toolkit: the reports work, but connecting AI assistants needs WordPress 6.9 or newer. Please update WordPress to use that part.', 'store-agent-toolkit' );
+		esc_html_e( 'Stockvane: the reports work, but connecting AI assistants needs WordPress 6.9 or newer. Please update WordPress to use that part.', 'stockvane' );
 		echo '</p></div>';
 	}
 
@@ -125,8 +131,8 @@ class SATK_Plugin {
 	public static function action_links( $links ) {
 		array_unshift(
 			$links,
-			'<a href="' . esc_url( SATK_Admin::url() ) . '">' . esc_html__( 'Open dashboard', 'store-agent-toolkit' ) . '</a>',
-			'<a href="' . esc_url( SATK_Admin::url( 'connect' ) ) . '">' . esc_html__( 'Connect AI', 'store-agent-toolkit' ) . '</a>'
+			'<a href="' . esc_url( STOCKVANE_Admin::url() ) . '">' . esc_html__( 'Open dashboard', 'stockvane' ) . '</a>',
+			'<a href="' . esc_url( STOCKVANE_Admin::url( 'connect' ) ) . '">' . esc_html__( 'Connect AI', 'stockvane' ) . '</a>'
 		);
 		return $links;
 	}
@@ -135,13 +141,34 @@ class SATK_Plugin {
 	 * Activation: schedule emails with the saved settings.
 	 */
 	public static function activate() {
-		SATK_Notifications::reschedule();
+		self::ensure_viewer_role();
+		STOCKVANE_Notifications::reschedule();
+	}
+
+	/**
+	 * Add the read-only role used for AI assistant connections.
+	 *
+	 * It can log in and view WooCommerce reports, nothing else. The plugin
+	 * never creates users with it; the site owner does that if they want to.
+	 */
+	public static function ensure_viewer_role() {
+		if ( get_role( self::VIEWER_ROLE ) ) {
+			return;
+		}
+		add_role(
+			self::VIEWER_ROLE,
+			__( 'Stockvane Insights Viewer', 'stockvane' ),
+			array(
+				'read'                     => true,
+				'view_woocommerce_reports' => true,
+			)
+		);
 	}
 
 	/**
 	 * Deactivation: remove scheduled events.
 	 */
 	public static function deactivate() {
-		SATK_Notifications::unschedule();
+		STOCKVANE_Notifications::unschedule();
 	}
 }

@@ -47,8 +47,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build plugin folder (same files as the release)
         run: |
-          mkdir -p build/store-agent-toolkit
-          rsync -a --exclude-from=.distignore ./ build/store-agent-toolkit/
+          mkdir -p build/stockvane
+          rsync -a --exclude-from=.distignore ./ build/stockvane/
       - uses: wordpress/plugin-check-action@v1
         with:
-          build-dir: build/store-agent-toolkit
+          build-dir: build/stockvane

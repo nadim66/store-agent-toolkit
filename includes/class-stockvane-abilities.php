@@ -2,7 +2,7 @@
 /**
  * Registers the store insight abilities with the WordPress Abilities API.
  *
- * @package StoreAgentToolkit
+ * @package Stockvane
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Ability registration.
  */
-class SATK_Abilities {
+class STOCKVANE_Abilities {
 
 	const CATEGORY = 'store-insights';
 
@@ -32,8 +32,8 @@ class SATK_Abilities {
 		wp_register_ability_category(
 			self::CATEGORY,
 			array(
-				'label'       => __( 'Store Insights', 'store-agent-toolkit' ),
-				'description' => __( 'Read-only WooCommerce insights: sales trends, stock forecasts, best sellers, slow movers and orders that need attention.', 'store-agent-toolkit' ),
+				'label'       => __( 'Store Insights', 'stockvane' ),
+				'description' => __( 'Read-only WooCommerce insights: sales trends, stock forecasts, best sellers, slow movers and orders that need attention.', 'stockvane' ),
 			)
 		);
 	}
@@ -47,26 +47,26 @@ class SATK_Abilities {
 		$period_props = array(
 			'period'     => array(
 				'type'        => 'string',
-				'enum'        => SATK_Insights::periods(),
+				'enum'        => STOCKVANE_Insights::periods(),
 				'default'     => 'last_7_days',
-				'description' => __( 'Time period. Use "custom" together with start_date and end_date.', 'store-agent-toolkit' ),
+				'description' => __( 'Time period. Use "custom" together with start_date and end_date.', 'stockvane' ),
 			),
 			'start_date' => array(
 				'type'        => 'string',
 				'format'      => 'date',
-				'description' => __( 'Start date (YYYY-MM-DD) for a custom period, in the store timezone.', 'store-agent-toolkit' ),
+				'description' => __( 'Start date (YYYY-MM-DD) for a custom period, in the store timezone.', 'stockvane' ),
 			),
 			'end_date'   => array(
 				'type'        => 'string',
 				'format'      => 'date',
-				'description' => __( 'End date (YYYY-MM-DD, inclusive) for a custom period, in the store timezone.', 'store-agent-toolkit' ),
+				'description' => __( 'End date (YYYY-MM-DD, inclusive) for a custom period, in the store timezone.', 'stockvane' ),
 			),
 		);
 
 		return array(
-			'store-agent-toolkit/sales-summary'            => array(
-				'label'            => __( 'Sales summary', 'store-agent-toolkit' ),
-				'description'      => __( 'Orders, net sales, refunds, items sold, customers and average order value for a period, compared with the previous period of the same length. Use it for questions like "How were sales this week?" or "Are we doing better than last month?".', 'store-agent-toolkit' ),
+			'stockvane/sales-summary'            => array(
+				'label'            => __( 'Sales summary', 'stockvane' ),
+				'description'      => __( 'Orders, net sales, refunds, items sold, customers and average order value for a period, compared with the previous period of the same length. Use it for questions like "How were sales this week?" or "Are we doing better than last month?".', 'stockvane' ),
 				'input_schema'     => array(
 					'type'                 => 'object',
 					'properties'           => $period_props,
@@ -74,11 +74,11 @@ class SATK_Abilities {
 					'default'              => array(),
 				),
 				'output_schema'    => array( 'type' => 'object' ),
-				'execute_callback' => array( 'SATK_Insights', 'sales_summary' ),
+				'execute_callback' => array( 'STOCKVANE_Insights', 'sales_summary' ),
 			),
-			'store-agent-toolkit/stock-forecast'           => array(
-				'label'            => __( 'Stock run-out forecast', 'store-agent-toolkit' ),
-				'description'      => __( 'Products that are out of stock or will run out soon, based on how fast they sold recently. Returns days of stock left, the estimated stock-out date and a suggested reorder quantity. Only products with stock management turned on are checked.', 'store-agent-toolkit' ),
+			'stockvane/stock-forecast'           => array(
+				'label'            => __( 'Stock run-out forecast', 'stockvane' ),
+				'description'      => __( 'Products that are out of stock or will run out soon, based on how fast they sold recently. Returns days of stock left, the estimated stock-out date and a suggested reorder quantity. Only products with stock management turned on are checked.', 'stockvane' ),
 				'input_schema'     => array(
 					'type'                 => 'object',
 					'properties'           => array(
@@ -87,19 +87,19 @@ class SATK_Abilities {
 							'minimum'     => 7,
 							'maximum'     => 365,
 							'default'     => 30,
-							'description' => __( 'How many past days of sales to use for the sales speed.', 'store-agent-toolkit' ),
+							'description' => __( 'How many past days of sales to use for the sales speed.', 'stockvane' ),
 						),
 						'alert_within_days' => array(
 							'type'        => 'integer',
 							'minimum'     => 1,
 							'maximum'     => 365,
 							'default'     => 14,
-							'description' => __( 'Only list products expected to run out within this many days.', 'store-agent-toolkit' ),
+							'description' => __( 'Only list products expected to run out within this many days.', 'stockvane' ),
 						),
 						'limit'             => array(
 							'type'    => 'integer',
 							'minimum' => 1,
-							'maximum' => SATK_Insights::MAX_LIMIT,
+							'maximum' => STOCKVANE_Insights::MAX_LIMIT,
 							'default' => 20,
 						),
 					),
@@ -107,11 +107,11 @@ class SATK_Abilities {
 					'default'              => array(),
 				),
 				'output_schema'    => array( 'type' => 'object' ),
-				'execute_callback' => array( 'SATK_Insights', 'stock_forecast' ),
+				'execute_callback' => array( 'STOCKVANE_Insights', 'stock_forecast' ),
 			),
-			'store-agent-toolkit/top-products'             => array(
-				'label'            => __( 'Top products', 'store-agent-toolkit' ),
-				'description'      => __( 'Best-selling products for a period, ranked by quantity sold or by net revenue. Variations are listed separately.', 'store-agent-toolkit' ),
+			'stockvane/top-products'             => array(
+				'label'            => __( 'Top products', 'stockvane' ),
+				'description'      => __( 'Best-selling products for a period, ranked by quantity sold or by net revenue. Variations are listed separately.', 'stockvane' ),
 				'input_schema'     => array(
 					'type'                 => 'object',
 					'properties'           => array_merge(
@@ -125,7 +125,7 @@ class SATK_Abilities {
 							'limit'    => array(
 								'type'    => 'integer',
 								'minimum' => 1,
-								'maximum' => SATK_Insights::MAX_LIMIT,
+								'maximum' => STOCKVANE_Insights::MAX_LIMIT,
 								'default' => 10,
 							),
 						)
@@ -134,11 +134,11 @@ class SATK_Abilities {
 					'default'              => array(),
 				),
 				'output_schema'    => array( 'type' => 'object' ),
-				'execute_callback' => array( 'SATK_Insights', 'top_products' ),
+				'execute_callback' => array( 'STOCKVANE_Insights', 'top_products' ),
 			),
-			'store-agent-toolkit/slow-movers'              => array(
-				'label'            => __( 'Slow-moving products', 'store-agent-toolkit' ),
-				'description'      => __( 'Published, in-stock products that have not sold at all in the last N days (products newer than that are skipped). Useful for deciding on discounts, bundles or clearance.', 'store-agent-toolkit' ),
+			'stockvane/slow-movers'              => array(
+				'label'            => __( 'Slow-moving products', 'stockvane' ),
+				'description'      => __( 'Published, in-stock products that have not sold at all in the last N days (products newer than that are skipped). Useful for deciding on discounts, bundles or clearance.', 'stockvane' ),
 				'input_schema'     => array(
 					'type'                 => 'object',
 					'properties'           => array(
@@ -151,7 +151,7 @@ class SATK_Abilities {
 						'limit'              => array(
 							'type'    => 'integer',
 							'minimum' => 1,
-							'maximum' => SATK_Insights::MAX_LIMIT,
+							'maximum' => STOCKVANE_Insights::MAX_LIMIT,
 							'default' => 20,
 						),
 					),
@@ -159,11 +159,11 @@ class SATK_Abilities {
 					'default'              => array(),
 				),
 				'output_schema'    => array( 'type' => 'object' ),
-				'execute_callback' => array( 'SATK_Insights', 'slow_movers' ),
+				'execute_callback' => array( 'STOCKVANE_Insights', 'slow_movers' ),
 			),
-			'store-agent-toolkit/orders-needing-attention' => array(
-				'label'            => __( 'Orders needing attention', 'store-agent-toolkit' ),
-				'description'      => __( 'Groups of orders a store owner should look at: payments pending too long, recent failed payments, orders on hold, and paid orders still processing after several days. Returns only the customer first name, never contact details.', 'store-agent-toolkit' ),
+			'stockvane/orders-needing-attention' => array(
+				'label'            => __( 'Orders needing attention', 'stockvane' ),
+				'description'      => __( 'Groups of orders a store owner should look at: payments pending too long, recent failed payments, orders on hold, and paid orders still processing after several days. Returns only the customer first name, never contact details.', 'stockvane' ),
 				'input_schema'     => array(
 					'type'                 => 'object',
 					'properties'           => array(
@@ -196,7 +196,7 @@ class SATK_Abilities {
 					'default'              => array(),
 				),
 				'output_schema'    => array( 'type' => 'object' ),
-				'execute_callback' => array( 'SATK_Insights', 'orders_needing_attention' ),
+				'execute_callback' => array( 'STOCKVANE_Insights', 'orders_needing_attention' ),
 			),
 		);
 	}
@@ -209,7 +209,7 @@ class SATK_Abilities {
 			return;
 		}
 
-		$enabled = SATK_Plugin::enabled_abilities();
+		$enabled = STOCKVANE_Plugin::enabled_abilities();
 
 		foreach ( self::definitions() as $name => $args ) {
 			if ( ! in_array( $name, $enabled, true ) ) {
@@ -234,7 +234,7 @@ class SATK_Abilities {
 			$callback                 = $args['execute_callback'];
 			$args['execute_callback'] = static function ( $input = null ) use ( $callback, $name ) {
 				$result = call_user_func( $callback, $input );
-				SATK_Logger::log( $name, $input, ! is_wp_error( $result ) );
+				STOCKVANE_Logger::log( $name, $input, ! is_wp_error( $result ) );
 				return $result;
 			};
 

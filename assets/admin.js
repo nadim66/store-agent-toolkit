@@ -1,7 +1,7 @@
 ( function () {
 	'use strict';
 
-	var labels = window.satkAdmin || { copied: 'Copied!', copy: 'Copy' };
+	var labels = window.stockvaneAdmin || { copied: 'Copied!', copy: 'Copy' };
 
 	function fallbackCopy( text ) {
 		var area = document.createElement( 'textarea' );
@@ -18,7 +18,7 @@
 	}
 
 	document.addEventListener( 'click', function ( event ) {
-		var button = event.target.closest ? event.target.closest( '.satk-copy' ) : null;
+		var button = event.target.closest ? event.target.closest( '.stockvane-copy' ) : null;
 		if ( ! button ) {
 			return;
 		}
@@ -42,8 +42,8 @@
 	} );
 
 	// Show the date inputs only when "Custom dates" is picked.
-	document.querySelectorAll( '.satk-filter' ).forEach( function ( form ) {
-		var select = form.querySelector( '.satk-period' );
+	document.querySelectorAll( '.stockvane-filter' ).forEach( function ( form ) {
+		var select = form.querySelector( '.stockvane-period' );
 		if ( ! select ) {
 			return;
 		}

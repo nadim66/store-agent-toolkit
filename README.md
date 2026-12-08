@@ -1,8 +1,8 @@
-# Store Agent Toolkit for WooCommerce
+# Stockvane – Stock Forecast & Sales Insights for WooCommerce
 
-[![CI](https://github.com/nadim66/store-agent-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/nadim66/store-agent-toolkit/actions/workflows/ci.yml)
+[![CI](https://github.com/nadim66/stockvane/actions/workflows/ci.yml/badge.svg)](https://github.com/nadim66/stockvane/actions/workflows/ci.yml)
 
-A store insights dashboard for WooCommerce that answers the questions the built-in reports don't, plus a one-click way to let AI assistants (Claude, ChatGPT, any MCP client) ask them for you.
+A store insights dashboard for WooCommerce that answers the questions the built-in reports don't, plus read-only abilities that AI assistants (Claude or any MCP client) can use to ask them for you.
 
 ## Features
 
@@ -17,7 +17,7 @@ A store insights dashboard for WooCommerce that answers the questions the built-
 | **Dashboard widget** | Last 7 days and stock alerts on the WP dashboard |
 | **CSV export** | Every report, formula-injection safe |
 | **AI activity log** | Every ability call: time, insight, user, source |
-| **One-click AI connect** | Installs MCP Adapter, creates an application password, shows copy-ready config for Claude Desktop / Claude Code |
+| **AI connect guide** | Step-by-step guide (read-only role, core application passwords, MCP Adapter) and config templates for Claude Desktop / Claude Code. The plugin never installs plugins or creates users or passwords |
 
 All insights are **read-only**, permission-checked (`view_woocommerce_reports`) and individually switchable.
 
@@ -31,11 +31,11 @@ All insights are **read-only**, permission-checked (`view_woocommerce_reports`) 
 
 | Ability | Purpose |
 |---|---|
-| `store-agent-toolkit/sales-summary` | Period summary with previous-period comparison |
-| `store-agent-toolkit/stock-forecast` | Products running out soon, with reorder suggestion |
-| `store-agent-toolkit/top-products` | Best sellers by quantity or revenue |
-| `store-agent-toolkit/slow-movers` | In-stock products with no recent sales |
-| `store-agent-toolkit/orders-needing-attention` | Grouped orders that need action |
+| `stockvane/sales-summary` | Period summary with previous-period comparison |
+| `stockvane/stock-forecast` | Products running out soon, with reorder suggestion |
+| `stockvane/top-products` | Best sellers by quantity or revenue |
+| `stockvane/slow-movers` | In-stock products with no recent sales |
+| `stockvane/orders-needing-attention` | Grouped orders that need action |
 
 ## Development
 
@@ -49,7 +49,7 @@ CI runs PHP 7.4–8.4 syntax checks, unit tests, WPCS and the official WordPress
 
 ### Releasing
 
-1. Bump the version in `store-agent-toolkit.php` (header and `SATK_VERSION`) and `Stable tag` in `readme.txt`, add a changelog entry.
+1. Bump the version in `stockvane.php` (header and `STOCKVANE_VERSION`) and `Stable tag` in `readme.txt`, add a changelog entry.
 2. Push a tag such as `1.0.1`.
 3. The Release workflow builds the zip, creates a GitHub release and, when the `SVN_USERNAME` / `SVN_PASSWORD` secrets are set, deploys to WordPress.org.
 

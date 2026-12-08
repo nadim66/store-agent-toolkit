@@ -2,7 +2,7 @@
 /**
  * Email reports: a weekly store summary and a daily stock run-out alert.
  *
- * @package StoreAgentToolkit
+ * @package Stockvane
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -10,10 +10,10 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Scheduled emails.
  */
-class SATK_Notifications {
+class STOCKVANE_Notifications {
 
-	const WEEKLY_HOOK = 'satk_weekly_report';
-	const DAILY_HOOK  = 'satk_daily_stock_alert';
+	const WEEKLY_HOOK = 'stockvane_weekly_report';
+	const DAILY_HOOK  = 'stockvane_daily_stock_alert';
 
 	/**
 	 * Hooks.
@@ -32,10 +32,10 @@ class SATK_Notifications {
 	public static function reschedule() {
 		self::unschedule();
 
-		if ( SATK_Plugin::get_setting( 'weekly_email' ) ) {
+		if ( STOCKVANE_Plugin::get_setting( 'weekly_email' ) ) {
 			self::schedule( self::next_local( 'next monday 09:00' ), WEEK_IN_SECONDS, 'weekly', self::WEEKLY_HOOK );
 		}
-		if ( SATK_Plugin::get_setting( 'stock_alert_email' ) ) {
+		if ( STOCKVANE_Plugin::get_setting( 'stock_alert_email' ) ) {
 			self::schedule( self::next_local( 'tomorrow 09:00' ), DAY_IN_SECONDS, 'daily', self::DAILY_HOOK );
 		}
 	}
@@ -50,7 +50,7 @@ class SATK_Notifications {
 	 */
 	private static function schedule( $timestamp, $interval, $recurrence, $hook ) {
 		if ( function_exists( 'as_schedule_recurring_action' ) ) {
-			as_schedule_recurring_action( $timestamp, $interval, $hook, array(), 'store-agent-toolkit' );
+			as_schedule_recurring_action( $timestamp, $interval, $hook, array(), 'stockvane' );
 			return;
 		}
 		wp_schedule_event( $timestamp, $recurrence, $hook );
@@ -61,8 +61,8 @@ class SATK_Notifications {
 	 */
 	public static function unschedule() {
 		if ( function_exists( 'as_unschedule_all_actions' ) ) {
-			as_unschedule_all_actions( self::WEEKLY_HOOK, array(), 'store-agent-toolkit' );
-			as_unschedule_all_actions( self::DAILY_HOOK, array(), 'store-agent-toolkit' );
+			as_unschedule_all_actions( self::WEEKLY_HOOK, array(), 'stockvane' );
+			as_unschedule_all_actions( self::DAILY_HOOK, array(), 'stockvane' );
 		}
 		wp_clear_scheduled_hook( self::WEEKLY_HOOK );
 		wp_clear_scheduled_hook( self::DAILY_HOOK );
@@ -76,7 +76,7 @@ class SATK_Notifications {
 	 */
 	public static function next_run( $hook ) {
 		if ( function_exists( 'as_next_scheduled_action' ) ) {
-			$next = as_next_scheduled_action( $hook, array(), 'store-agent-toolkit' );
+			$next = as_next_scheduled_action( $hook, array(), 'stockvane' );
 			if ( is_int( $next ) ) {
 				return $next;
 			}
@@ -103,28 +103,28 @@ class SATK_Notifications {
 	 * @return bool
 	 */
 	public static function send_weekly_report( $force = false ) {
-		if ( ! $force && ! SATK_Plugin::get_setting( 'weekly_email' ) ) {
+		if ( ! $force && ! STOCKVANE_Plugin::get_setting( 'weekly_email' ) ) {
 			return false;
 		}
 
-		$summary = SATK_Insights::sales_summary( array( 'period' => 'last_7_days' ) );
-		$top     = SATK_Insights::top_products(
+		$summary = STOCKVANE_Insights::sales_summary( array( 'period' => 'last_7_days' ) );
+		$top     = STOCKVANE_Insights::top_products(
 			array(
 				'period' => 'last_7_days',
 				'limit'  => 5,
 			)
 		);
-		$stock   = SATK_Insights::stock_forecast(
+		$stock   = STOCKVANE_Insights::stock_forecast(
 			array(
-				'alert_within_days' => (int) SATK_Plugin::get_setting( 'alert_days' ),
-				'sales_window_days' => (int) SATK_Plugin::get_setting( 'sales_window_days' ),
+				'alert_within_days' => (int) STOCKVANE_Plugin::get_setting( 'alert_days' ),
+				'sales_window_days' => (int) STOCKVANE_Plugin::get_setting( 'sales_window_days' ),
 				'limit'             => 10,
 			)
 		);
-		$attn    = SATK_Insights::orders_needing_attention( array( 'limit_per_group' => 5 ) );
+		$attn    = STOCKVANE_Insights::orders_needing_attention( array( 'limit_per_group' => 5 ) );
 
 		ob_start();
-		self::email_header( __( 'Your weekly store summary', 'store-agent-toolkit' ) );
+		self::email_header( __( 'Your weekly store summary', 'stockvane' ) );
 
 		if ( is_wp_error( $summary ) ) {
 			echo '<p>' . esc_html( $summary->get_error_message() ) . '</p>';
@@ -132,25 +132,25 @@ class SATK_Notifications {
 			$cur = $summary['current'];
 			self::kpi_table(
 				array(
-					__( 'Orders', 'store-agent-toolkit' ) => array( $cur['orders'], $summary['change_percent']['orders'] ),
-					__( 'Net sales', 'store-agent-toolkit' ) => array( self::money( $cur['net_sales'] ), $summary['change_percent']['net_sales'] ),
-					__( 'Items sold', 'store-agent-toolkit' ) => array( $cur['items_sold'], $summary['change_percent']['items_sold'] ),
-					__( 'Avg. order value', 'store-agent-toolkit' ) => array( self::money( $cur['avg_order_value'] ), $summary['change_percent']['avg_order_value'] ),
+					__( 'Orders', 'stockvane' )           => array( $cur['orders'], $summary['change_percent']['orders'] ),
+					__( 'Net sales', 'stockvane' )        => array( self::money( $cur['net_sales'] ), $summary['change_percent']['net_sales'] ),
+					__( 'Items sold', 'stockvane' )       => array( $cur['items_sold'], $summary['change_percent']['items_sold'] ),
+					__( 'Avg. order value', 'stockvane' ) => array( self::money( $cur['avg_order_value'] ), $summary['change_percent']['avg_order_value'] ),
 				)
 			);
 		}
 
 		if ( ! is_wp_error( $top ) && $top['products'] ) {
-			echo '<h3>' . esc_html__( 'Top products this week', 'store-agent-toolkit' ) . '</h3>';
+			echo '<h3>' . esc_html__( 'Top products this week', 'stockvane' ) . '</h3>';
 			$rows = array();
 			foreach ( $top['products'] as $p ) {
 				$rows[] = array( $p['name'], $p['quantity'], self::money( $p['net_revenue'] ) );
 			}
-			self::table( array( __( 'Product', 'store-agent-toolkit' ), __( 'Sold', 'store-agent-toolkit' ), __( 'Revenue', 'store-agent-toolkit' ) ), $rows );
+			self::table( array( __( 'Product', 'stockvane' ), __( 'Sold', 'stockvane' ), __( 'Revenue', 'stockvane' ) ), $rows );
 		}
 
 		if ( ! is_wp_error( $stock ) && $stock['products'] ) {
-			echo '<h3>' . esc_html__( 'Running out soon', 'store-agent-toolkit' ) . '</h3>';
+			echo '<h3>' . esc_html__( 'Running out soon', 'stockvane' ) . '</h3>';
 			self::stock_rows( $stock['products'] );
 		}
 
@@ -159,8 +159,8 @@ class SATK_Notifications {
 			$attention += $group['total'];
 		}
 		if ( $attention ) {
-			echo '<h3>' . esc_html__( 'Orders that need attention', 'store-agent-toolkit' ) . '</h3>';
-			echo '<p>' . esc_html( sprintf( /* translators: %d: number of orders */ _n( '%d order needs a look.', '%d orders need a look.', $attention, 'store-agent-toolkit' ), $attention ) ) . '</p>';
+			echo '<h3>' . esc_html__( 'Orders that need attention', 'stockvane' ) . '</h3>';
+			echo '<p>' . esc_html( sprintf( /* translators: %d: number of orders */ _n( '%d order needs a look.', '%d orders need a look.', $attention, 'stockvane' ), $attention ) ) . '</p>';
 		}
 
 		self::email_footer();
@@ -168,7 +168,7 @@ class SATK_Notifications {
 
 		return self::send(
 			/* translators: %s: site name */
-			sprintf( __( '[%s] Weekly store summary', 'store-agent-toolkit' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ),
+			sprintf( __( '[%s] Weekly store summary', 'stockvane' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ),
 			$body
 		);
 	}
@@ -180,15 +180,15 @@ class SATK_Notifications {
 	 * @return bool
 	 */
 	public static function send_stock_alert( $force = false ) {
-		if ( ! $force && ! SATK_Plugin::get_setting( 'stock_alert_email' ) ) {
+		if ( ! $force && ! STOCKVANE_Plugin::get_setting( 'stock_alert_email' ) ) {
 			return false;
 		}
 
-		$days  = (int) SATK_Plugin::get_setting( 'alert_days' );
-		$stock = SATK_Insights::stock_forecast(
+		$days  = (int) STOCKVANE_Plugin::get_setting( 'alert_days' );
+		$stock = STOCKVANE_Insights::stock_forecast(
 			array(
 				'alert_within_days' => $days,
-				'sales_window_days' => (int) SATK_Plugin::get_setting( 'sales_window_days' ),
+				'sales_window_days' => (int) STOCKVANE_Plugin::get_setting( 'sales_window_days' ),
 				'limit'             => 50,
 			)
 		);
@@ -199,18 +199,18 @@ class SATK_Notifications {
 
 		ob_start();
 		/* translators: %d: number of days */
-		self::email_header( sprintf( __( 'Products running out within %d days', 'store-agent-toolkit' ), $days ) );
+		self::email_header( sprintf( __( 'Products running out within %d days', 'stockvane' ), $days ) );
 		if ( $stock['products'] ) {
 			self::stock_rows( $stock['products'] );
 		} else {
-			echo '<p>' . esc_html__( 'Good news: nothing is running out soon.', 'store-agent-toolkit' ) . '</p>';
+			echo '<p>' . esc_html__( 'Good news: nothing is running out soon.', 'stockvane' ) . '</p>';
 		}
 		self::email_footer();
 		$body = ob_get_clean();
 
 		return self::send(
 			/* translators: 1: site name, 2: number of products */
-			sprintf( __( '[%1$s] %2$d products running out soon', 'store-agent-toolkit' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ), count( $stock['products'] ) ),
+			sprintf( __( '[%1$s] %2$d products running out soon', 'stockvane' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ), count( $stock['products'] ) ),
 			$body
 		);
 	}
@@ -225,7 +225,7 @@ class SATK_Notifications {
 	 * @return bool
 	 */
 	private static function send( $subject, $body ) {
-		$to = SATK_Plugin::get_setting( 'email_to' );
+		$to = STOCKVANE_Plugin::get_setting( 'email_to' );
 		if ( ! is_email( $to ) ) {
 			return false;
 		}
@@ -257,8 +257,8 @@ class SATK_Notifications {
 	 * Email footer.
 	 */
 	private static function email_footer() {
-		echo '<p style="margin-top:24px"><a href="' . esc_url( SATK_Admin::url() ) . '">' . esc_html__( 'Open the full dashboard', 'store-agent-toolkit' ) . '</a></p>';
-		echo '<p style="color:#8c8f94;font-size:12px">' . esc_html__( 'Sent by Store Agent Toolkit. Turn these emails off under WooCommerce > Store Insights > Settings.', 'store-agent-toolkit' ) . '</p></div>';
+		echo '<p style="margin-top:24px"><a href="' . esc_url( STOCKVANE_Admin::url() ) . '">' . esc_html__( 'Open the full dashboard', 'stockvane' ) . '</a></p>';
+		echo '<p style="color:#8c8f94;font-size:12px">' . esc_html__( 'Sent by Stockvane. Turn these emails off under WooCommerce > Store Insights > Settings.', 'stockvane' ) . '</p></div>';
 	}
 
 	/**
@@ -278,7 +278,7 @@ class SATK_Notifications {
 			echo '<div style="font-size:12px;color:' . esc_attr( $color ) . '">' . esc_html( $text ) . '</div></td>';
 		}
 		echo '</tr></table>';
-		echo '<p style="font-size:12px;color:#646970">' . esc_html__( 'Compared with the 7 days before.', 'store-agent-toolkit' ) . '</p>';
+		echo '<p style="font-size:12px;color:#646970">' . esc_html__( 'Compared with the 7 days before.', 'stockvane' ) . '</p>';
 	}
 
 	/**
@@ -293,11 +293,11 @@ class SATK_Notifications {
 		}
 		self::table(
 			array(
-				__( 'Product', 'store-agent-toolkit' ),
-				__( 'In stock', 'store-agent-toolkit' ),
-				__( 'Days left', 'store-agent-toolkit' ),
-				__( 'Runs out', 'store-agent-toolkit' ),
-				__( 'Reorder', 'store-agent-toolkit' ),
+				__( 'Product', 'stockvane' ),
+				__( 'In stock', 'stockvane' ),
+				__( 'Days left', 'stockvane' ),
+				__( 'Runs out', 'stockvane' ),
+				__( 'Reorder', 'stockvane' ),
 			),
 			$rows
 		);

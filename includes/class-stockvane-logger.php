@@ -5,7 +5,7 @@
  * Stored in one non-autoloaded option as a capped list, so no custom
  * database table is needed.
  *
- * @package StoreAgentToolkit
+ * @package Stockvane
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -13,9 +13,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Activity logger.
  */
-class SATK_Logger {
+class STOCKVANE_Logger {
 
-	const OPTION   = 'satk_activity_log';
+	const OPTION   = 'stockvane_activity_log';
 	const MAX_ROWS = 300;
 
 	/**
@@ -26,7 +26,7 @@ class SATK_Logger {
 	 * @param bool   $success Whether it returned data.
 	 */
 	public static function log( $ability, $input, $success ) {
-		if ( ! SATK_Plugin::get_setting( 'log_enabled' ) ) {
+		if ( ! STOCKVANE_Plugin::get_setting( 'log_enabled' ) ) {
 			return;
 		}
 

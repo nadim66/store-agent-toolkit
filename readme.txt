@@ -1,4 +1,4 @@
-=== Store Agent Toolkit ===
+=== Stockvane – Stock Forecast & Sales Insights for WooCommerce ===
 Contributors: nadimwpdev
 Tags: woocommerce, inventory, stock forecast, sales report, ai
 Requires at least: 6.9
@@ -8,11 +8,11 @@ Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Know what will run out, what sells and what needs attention. Stock forecasts, email reports and a one-click AI connection for WooCommerce.
+Know what will run out, what sells and what needs attention. Stock forecasts, sales insights, email reports and optional read-only AI assistant access for WooCommerce.
 
 == Description ==
 
-**Store Agent Toolkit** gives WooCommerce store owners the answers the normal reports do not: *When will this product run out? How many should I reorder? What has not sold in months? Which orders did I forget?*
+**Stockvane** gives WooCommerce store owners the answers the normal reports do not: *When will this product run out? How many should I reorder? What has not sold in months? Which orders did I forget?*
 
 Everything works with clicks. No code, no server setup, no cron jobs, no API keys to buy.
 
@@ -46,19 +46,23 @@ Your last 7 days of sales and the products running out, right on the WordPress d
 **⬇️ CSV export**
 Download every report as a CSV file for Excel or Google Sheets.
 
-**🤖 One-click AI assistant connection**
-Ask Claude, ChatGPT or any MCP-compatible assistant questions like *"Which products will run out in the next two weeks?"* or *"How were sales this week compared with last week?"*. The setup page walks you through it with buttons:
+**🤖 Optional AI assistant access (read-only)**
+Ask Claude or any MCP-compatible assistant questions like *"Which products will run out in the next two weeks?"* or *"How were sales this week compared with last week?"*.
 
-1. Checks your WordPress version.
-2. Installs and activates the free, official MCP Adapter plugin with one click.
-3. Creates a connection key with one click.
-4. Shows ready-to-paste settings for Claude Desktop, Claude Code and other apps, each with a Copy button.
+The plugin registers its five insights as read-only abilities with the WordPress Abilities API. It does not install other plugins, create users or create passwords. The Connect AI page explains the standard WordPress steps you take yourself:
 
-It also includes ready-made questions you can copy.
+1. Check that WordPress is 6.9 or newer.
+2. Install and activate the MCP Adapter plugin from the Plugins screen.
+3. Add a separate user with the "Stockvane Insights Viewer" role. The plugin adds this role; it can only view WooCommerce reports.
+4. Create an application password for that user on its profile page (a standard WordPress feature).
+5. Copy a settings template for Claude Desktop or Claude Code and fill in the username and application password.
+
+An AI app has the same permissions as the user whose application password it uses, so never give it an administrator's password. It also includes ready-made questions you can copy.
 
 **🔒 Safe by design**
-* Every insight is **read-only**. Nothing in your store is ever changed.
+* Every insight is **read-only**. The insights never change products, orders, customers or settings.
 * Only users who can view WooCommerce reports can use them.
+* The plugin never creates users, application passwords or keys, never installs plugins and offers no remote administration.
 * Choose exactly which insights AI assistants may see.
 * Orders show the customer's first name only, never email, phone or address.
 * **AI activity log:** see every request: when, which insight, which user and from where.
@@ -71,14 +75,14 @@ The AI part uses the official WordPress **Abilities API** (WordPress 6.9+) and t
 
 * WordPress 6.9 or newer
 * WooCommerce 8.0 or newer, with WooCommerce Analytics enabled (it is on by default)
-* For AI assistants: the free MCP Adapter plugin (installed from the setup page) and HTTPS
+* For AI assistants (optional): the MCP Adapter plugin, which you install yourself, and HTTPS for application passwords
 
 == Installation ==
 
-1. Go to **Plugins > Add New**, search for "Store Agent Toolkit" and click **Install Now**, then **Activate**.
+1. Go to **Plugins > Add New**, search for "Stockvane" and click **Install Now**, then **Activate**.
 2. Open **WooCommerce > Store Insights**. Your reports are ready.
 3. Optional: open the **Settings** tab and switch on the email reports.
-4. Optional: open the **Connect AI** tab and follow the four steps.
+4. Optional: open the **Connect AI** tab and follow the steps to give an AI assistant read-only access.
 
 == Frequently Asked Questions ==
 
@@ -88,7 +92,11 @@ No. The reports, emails and CSV exports work without any AI. To ask questions in
 
 = Does this plugin change my products or orders? =
 
-No. Every feature only reads data.
+No. The reports, emails, CSV exports and AI insights only read store data. The plugin itself writes only its own settings, its activity log and its scheduled email events. On activation it adds one user role, "Stockvane Insights Viewer", which you can use for AI connections; it removes that role when you delete the plugin.
+
+= Does the plugin install plugins or create users or passwords? =
+
+No. The Connect AI page only links to the normal WordPress screens (Plugins, Add New User, user profile) where you do these steps yourself if you want to connect an AI assistant.
 
 = Do I need to set up a cron job? =
 
@@ -104,7 +112,7 @@ Average units sold per day over the last 30 days (you can change this to 14, 60 
 
 = Which data does an AI assistant see? =
 
-Only the insights you leave switched on in Settings, and only when it connects as a WordPress user who is allowed to view WooCommerce reports. You can remove the connection key at any time under Users > Profile > Application Passwords.
+Only the insights you leave switched on in Settings, and only when it connects as a WordPress user who is allowed to view WooCommerce reports. Keep in mind that an application password gives the AI app all the permissions of its user in the WordPress REST API, which is why you should use a separate user with the read-only "Stockvane Insights Viewer" role. You can revoke the application password at any time on that user's profile.
 
 = Does this plugin connect to external services? =
 
@@ -113,7 +121,7 @@ No. The plugin itself makes no outgoing requests. If you connect a desktop AI ap
 == Changelog ==
 
 = 1.0.0 =
-* First release: stock forecast, best sellers, slow movers, orders needing attention, sales overview, email reports, dashboard widget, CSV export, AI activity log and one-click AI connection.
+* First release: stock forecast, best sellers, slow movers, orders needing attention, sales overview, email reports, dashboard widget, CSV export, AI activity log and read-only AI assistant abilities.
 
 == Upgrade Notice ==
 
